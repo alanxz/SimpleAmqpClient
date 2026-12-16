@@ -192,6 +192,7 @@ amqp_channel_t Channel::ChannelImpl::CreateNewChannel() {
       new_channel, AMQP_CONFIRM_SELECT_METHOD, &confirm_select, CONFIRM_OK);
 
   m_channels.at(new_channel) = CS_Open;
+  m_channel_qos.erase(new_channel);
 
   return new_channel;
 }
@@ -224,8 +225,49 @@ bool Channel::ChannelImpl::IsChannelOpen(amqp_channel_t channel) {
   return CS_Closed != m_channels.at(channel);
 }
 
+void Channel::ChannelImpl::SetChannelQos(amqp_channel_t channel,
+                                         boost::uint16_t prefetch_count,
+                                         bool global_qos,
+                                         bool reset_other_mode) {
+  const boost::array<boost::uint32_t, 1> QOS_OK = {{AMQP_BASIC_QOS_OK_METHOD}};
+
+  if (reset_other_mode && BrokerHasNewQosBehavior()) {
+    const unsigned char other_flag = global_qos ? CQF_Consumer : CQF_Global;
+    channel_qos_map_t::const_iterator it = m_channel_qos.find(channel);
+    if (it != m_channel_qos.end() && (it->second & other_flag) != 0) {
+      amqp_basic_qos_t reset_qos = {};
+      reset_qos.prefetch_size = 0;
+      reset_qos.prefetch_count = 0;
+      reset_qos.global = !global_qos;
+
+      DoRpcOnChannel(channel, AMQP_BASIC_QOS_METHOD, &reset_qos, QOS_OK);
+      MaybeReleaseBuffersOnChannel(channel);
+      m_channel_qos[channel] &= static_cast<unsigned char>(~other_flag);
+    }
+  }
+
+  amqp_basic_qos_t qos = {};
+  qos.prefetch_size = 0;
+  qos.prefetch_count = prefetch_count;
+  qos.global = global_qos;
+
+  DoRpcOnChannel(channel, AMQP_BASIC_QOS_METHOD, &qos, QOS_OK);
+  MaybeReleaseBuffersOnChannel(channel);
+
+  const unsigned char flag = global_qos ? CQF_Global : CQF_Consumer;
+  if (prefetch_count != 0) {
+    m_channel_qos[channel] |= flag;
+  } else {
+    channel_qos_map_t::iterator it = m_channel_qos.find(channel);
+    if (it != m_channel_qos.end()) {
+      it->second &= static_cast<unsigned char>(~flag);
+    }
+  }
+}
+
 void Channel::ChannelImpl::FinishCloseChannel(amqp_channel_t channel) {
   m_channels.at(channel) = CS_Closed;
+  m_channel_qos.erase(channel);
 
   amqp_channel_close_ok_t close_ok;
   CheckForError(amqp_send_method(m_connection, channel,
@@ -234,6 +276,7 @@ void Channel::ChannelImpl::FinishCloseChannel(amqp_channel_t channel) {
 
 void Channel::ChannelImpl::FinishCloseConnection() {
   SetIsConnected(false);
+  m_channel_qos.clear();
   amqp_connection_close_ok_t close_ok;
   amqp_send_method(m_connection, 0, AMQP_CONNECTION_CLOSE_OK_METHOD, &close_ok);
 }

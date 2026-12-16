@@ -939,25 +939,28 @@ std::string Channel::BasicConsume(const std::string &queue,
   return BasicConsume(queue, consumer_tag, no_local, no_ack, exclusive,
                       message_prefetch_count, Table());
 }
+
 std::string Channel::BasicConsume(const std::string &queue,
                                   const std::string &consumer_tag,
                                   bool no_local, bool no_ack, bool exclusive,
                                   boost::uint16_t message_prefetch_count,
                                   const Table &arguments) {
+  return BasicConsume(queue, consumer_tag, no_local, no_ack, exclusive,
+                      message_prefetch_count, arguments,
+                      m_impl->BrokerHasNewQosBehavior());
+}
+
+std::string Channel::BasicConsume(const std::string &queue,
+                                  const std::string &consumer_tag,
+                                  bool no_local, bool no_ack, bool exclusive,
+                                  boost::uint16_t message_prefetch_count,
+                                  const Table &arguments, bool global_qos) {
   m_impl->CheckIsConnected();
   amqp_channel_t channel = m_impl->GetChannel();
 
   // Set this before starting the consume as it may have been set by a previous
   // consumer
-  const boost::array<boost::uint32_t, 1> QOS_OK = {{AMQP_BASIC_QOS_OK_METHOD}};
-
-  amqp_basic_qos_t qos = {};
-  qos.prefetch_size = 0;
-  qos.prefetch_count = message_prefetch_count;
-  qos.global = m_impl->BrokerHasNewQosBehavior();
-
-  m_impl->DoRpcOnChannel(channel, AMQP_BASIC_QOS_METHOD, &qos, QOS_OK);
-  m_impl->MaybeReleaseBuffersOnChannel(channel);
+  m_impl->SetChannelQos(channel, message_prefetch_count, global_qos, true);
 
   const boost::array<boost::uint32_t, 1> CONSUME_OK = {
       {AMQP_BASIC_CONSUME_OK_METHOD}};
@@ -993,15 +996,8 @@ void Channel::BasicQos(const std::string &consumer_tag,
   m_impl->CheckIsConnected();
   amqp_channel_t channel = m_impl->GetConsumerChannel(consumer_tag);
 
-  const boost::array<boost::uint32_t, 1> QOS_OK = {{AMQP_BASIC_QOS_OK_METHOD}};
-
-  amqp_basic_qos_t qos = {};
-  qos.prefetch_size = 0;
-  qos.prefetch_count = message_prefetch_count;
-  qos.global = m_impl->BrokerHasNewQosBehavior();
-
-  m_impl->DoRpcOnChannel(channel, AMQP_BASIC_QOS_METHOD, &qos, QOS_OK);
-  m_impl->MaybeReleaseBuffersOnChannel(channel);
+  m_impl->SetChannelQos(channel, message_prefetch_count,
+                        m_impl->BrokerHasNewQosBehavior(), false);
 }
 
 void Channel::BasicCancel(const std::string &consumer_tag) {

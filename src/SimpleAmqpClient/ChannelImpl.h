@@ -340,6 +340,9 @@ class Channel::ChannelImpl : boost::noncopyable {
   // channel (not connection).
   bool BrokerHasNewQosBehavior() const { return 0x030300 <= m_brokerVersion; }
 
+  void SetChannelQos(amqp_channel_t channel, boost::uint16_t prefetch_count,
+                     bool global_qos, bool reset_other_mode);
+
   amqp_connection_state_t m_connection;
 
  private:
@@ -357,7 +360,15 @@ class Channel::ChannelImpl : boost::noncopyable {
   enum channel_state_t { CS_Closed = 0, CS_Open, CS_Used };
   typedef std::vector<channel_state_t> channel_state_list_t;
 
+  enum channel_qos_flag_t {
+    CQF_None = 0,
+    CQF_Consumer = 1 << 0,
+    CQF_Global = 1 << 1
+  };
+  typedef std::map<amqp_channel_t, unsigned char> channel_qos_map_t;
+
   channel_state_list_t m_channels;
+  channel_qos_map_t m_channel_qos;
   boost::uint32_t m_brokerVersion;
   // A channel that is likely to be an CS_Open state
   amqp_channel_t m_last_used_channel;
