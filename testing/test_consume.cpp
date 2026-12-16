@@ -185,6 +185,95 @@ TEST_F(connected_test, basic_qos) {
   channel->DeleteQueue(queue);
 }
 
+TEST_F(connected_test, basic_consume_explicit_global_qos) {
+  const bool global_qos_values[] = {false, true};
+  for (int i = 0; i < 2; ++i) {
+    std::string queue = channel->DeclareQueue("");
+    std::string consumer = channel->BasicConsume(queue, "", true, false, true,
+                                                 1, global_qos_values[i]);
+    channel->BasicPublish("", queue, BasicMessage::Create("Message1"));
+    channel->BasicPublish("", queue, BasicMessage::Create("Message2"));
+
+    Envelope::ptr_t incoming;
+    EXPECT_TRUE(channel->BasicConsumeMessage(consumer, incoming, 100));
+    Envelope::ptr_t second;
+    EXPECT_FALSE(channel->BasicConsumeMessage(consumer, second, 100));
+
+    channel->BasicAck(incoming);
+    EXPECT_TRUE(channel->BasicConsumeMessage(consumer, second, 100));
+
+    channel->DeleteQueue(queue);
+  }
+}
+
+TEST_F(connected_test, basic_qos_explicit_global) {
+  std::string queue = channel->DeclareQueue("");
+  std::string consumer =
+      channel->BasicConsume(queue, "", true, false, true, 1, true);
+  channel->BasicPublish("", queue, BasicMessage::Create("Message1"));
+  channel->BasicPublish("", queue, BasicMessage::Create("Message2"));
+
+  Envelope::ptr_t incoming;
+  EXPECT_TRUE(channel->BasicConsumeMessage(consumer, incoming, 100));
+  EXPECT_FALSE(channel->BasicConsumeMessage(consumer, incoming, 100));
+
+  channel->BasicQos(consumer, 2, true);
+  EXPECT_TRUE(channel->BasicConsumeMessage(consumer, incoming, 100));
+
+  channel->DeleteQueue(queue);
+}
+
+TEST_F(connected_test, basic_consume_explicit_global_qos_with_arguments) {
+  std::string queue = channel->DeclareQueue("");
+  Table args;
+  args.insert(TableEntry("x-priority", 5));
+  std::string consumer =
+      channel->BasicConsume(queue, "", true, false, true, 1, false, args);
+  channel->BasicPublish("", queue, BasicMessage::Create("Message1"));
+
+  Envelope::ptr_t incoming;
+  EXPECT_TRUE(channel->BasicConsumeMessage(consumer, incoming, 100));
+
+  channel->DeleteQueue(queue);
+}
+
+TEST_F(connected_test, basic_consume_passes_arguments) {
+  // An x-priority that is not an integer is rejected by the broker, so this
+  // only throws if the consumer arguments actually reach it.
+  std::string queue = channel->DeclareQueue("");
+  Table args;
+  args.insert(TableEntry("x-priority", "not-a-number"));
+  EXPECT_THROW(channel->BasicConsume(queue, "", true, false, true, 1, args),
+               PreconditionFailedException);
+}
+
+TEST_F(connected_test, basic_consume_quorum_queue_per_consumer_qos) {
+  // Quorum queues do not support global QoS, see issue #276.
+  Table queue_args;
+  queue_args.insert(TableEntry("x-queue-type", "quorum"));
+  std::string queue =
+      channel->DeclareQueue("SimpleAmqpClient_test_quorum_qos", false, true,
+                            false, false, queue_args);
+  channel->PurgeQueue(queue);
+
+  std::string consumer =
+      channel->BasicConsume(queue, "", true, false, true, 1, false);
+  channel->BasicPublish("", queue, BasicMessage::Create("Message1"));
+  channel->BasicPublish("", queue, BasicMessage::Create("Message2"));
+
+  Envelope::ptr_t incoming;
+  EXPECT_TRUE(channel->BasicConsumeMessage(consumer, incoming, 1000));
+  Envelope::ptr_t second;
+  EXPECT_FALSE(channel->BasicConsumeMessage(consumer, second, 100));
+
+  channel->BasicAck(incoming);
+  EXPECT_TRUE(channel->BasicConsumeMessage(consumer, second, 1000));
+  channel->BasicAck(second);
+
+  channel->BasicCancel(consumer);
+  channel->DeleteQueue(queue);
+}
+
 TEST_F(connected_test, basic_qos_badconsumer) {
   EXPECT_THROW(channel->BasicQos("consumer_notexist", 1),
                ConsumerTagNotFoundException);
