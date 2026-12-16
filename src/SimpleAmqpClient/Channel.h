@@ -107,7 +107,10 @@ class SIMPLEAMQPCLIENT_EXPORT Channel : boost::noncopyable {
     std::string host;   ///< Broker hostname. Required.
     std::string vhost;  ///< Virtualhost on the broker. Default '/', required.
     int port;           ///< Port to connect to, default is 5672.
-    int frame_max;      ///< Max frame size in bytes. Default 128KB.
+    /// Max frame size in bytes. Default 128KB. Must be 0 or at least 4096
+    /// (the AMQP minimum); smaller values cause Open() to throw
+    /// AmqpResponseLibraryException.
+    int frame_max;
     /// One of BasicAuth or ExternalSaslAuth is required.
     boost::variant<BasicAuth, ExternalSaslAuth> auth;
     /// Connect using TLS/SSL when set, otherwise use an unencrypted channel.
