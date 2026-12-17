@@ -41,7 +41,7 @@ jobs:
         # Pinned to 3.x: RabbitMQ 4.x raised the minimum frame_max to 8192,
         # denies transient non-exclusive queues by default and changed QoS
         # behaviour, which several tests depend on.
-        image: rabbitmq:3.13
+        image: rabbitmq:3
         ports:
           - 5672:5672
         options: >-
