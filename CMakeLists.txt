@@ -194,7 +194,15 @@ if (ENABLE_TESTING)
     mark_as_advanced(gtest_force_shared_crt)
     mark_as_advanced(gtest_hide_internal_symbols)
 
-    add_subdirectory(third-party/googletest)
+    # The bundled googletest declares cmake_minimum_required(VERSION 2.8.8),
+    # which CMake >= 4.0 rejects. Let it configure with 3.5-era policies.
+    if (NOT DEFINED CMAKE_POLICY_VERSION_MINIMUM)
+        set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
+        add_subdirectory(third-party/googletest)
+        unset(CMAKE_POLICY_VERSION_MINIMUM)
+    else ()
+        add_subdirectory(third-party/googletest)
+    endif ()
     add_subdirectory(testing)
 endif (ENABLE_TESTING)
 
