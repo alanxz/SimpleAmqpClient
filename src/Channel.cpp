@@ -196,17 +196,21 @@ Channel::ptr_t Channel::Open(const OpenOpts &opts) {
   if (opts.auth.empty()) {
     throw std::runtime_error("opts.auth is not specified, it is required");
   }
-  // The AMQP spec requires frame_max >= FRAME-MIN-SIZE (4096); 0 means "no
-  // limit". Older rabbitmq-c versions passed smaller values through and the
-  // broker rejected them, but newer versions silently clamp them up to 4096.
-  // Validate here so the behavior doesn't depend on the rabbitmq-c version.
-  if (opts.frame_max != 0 && opts.frame_max < AMQP_FRAME_MIN_SIZE) {
+  // The AMQP spec requires frame_max >= FRAME-MIN-SIZE (4096). Older
+  // rabbitmq-c versions passed smaller values through and the broker rejected
+  // them, but newer versions silently clamp them up to 4096. Validate here so
+  // the behavior doesn't depend on the rabbitmq-c version.
+  //
+  // 0 ("no limit" in the AMQP spec) is rejected too: RabbitMQ refuses it when
+  // the broker has a limit configured (the default), and patched rabbitmq-c
+  // clamps it to 4096, the minimum, rather than treating it as unlimited.
+  if (opts.frame_max < AMQP_FRAME_MIN_SIZE) {
     amqp_rpc_reply_t reply;
     memset(&reply, 0, sizeof(reply));
     reply.reply_type = AMQP_RESPONSE_LIBRARY_EXCEPTION;
     reply.library_error = AMQP_STATUS_INVALID_PARAMETER;
     throw AmqpResponseLibraryException::CreateException(
-        reply, "opts.frame_max must be 0 or at least 4096");
+        reply, "opts.frame_max must be at least 4096");
   }
   if (!opts.tls_params.is_initialized()) {
     switch (opts.auth.which()) {

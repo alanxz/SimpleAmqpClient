@@ -78,6 +78,21 @@ TEST(connecting_test, open_badframesize) {
                AmqpResponseLibraryException);
 }
 
+TEST(connecting_test, open_zeroframesize) {
+  // 0 means "no limit" in the AMQP spec, but RabbitMQ rejects it and newer
+  // rabbitmq-c clamps it to the 4096 minimum, so it is treated as invalid.
+  Channel::OpenOpts opts = connected_test::GetTestOpenOpts();
+  opts.frame_max = 0;
+  EXPECT_THROW(Channel::ptr_t channel = Channel::Open(opts),
+               AmqpResponseLibraryException);
+}
+
+TEST(connecting_test, open_minframesize) {
+  Channel::OpenOpts opts = connected_test::GetTestOpenOpts();
+  opts.frame_max = 4096;
+  Channel::ptr_t channel = Channel::Open(opts);
+}
+
 TEST(connecting_test, connect_badvhost) {
   EXPECT_THROW(Channel::ptr_t channel =
                    Channel::Create(connected_test::GetBrokerHost(), 5672,
