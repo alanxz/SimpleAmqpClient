@@ -35,8 +35,22 @@ jobs:
           - os: ubuntu-latest
             c_compiler: cl
 
+    services:
+      # RabbitMQ broker used by the test suite (see testing/connected_test.h).
+      rabbitmq:
+        image: rabbitmq:4
+        ports:
+          - 5672:5672
+        options: >-
+          --health-cmd "rabbitmq-diagnostics -q check_port_connectivity"
+          --health-interval 5s
+          --health-timeout 10s
+          --health-retries 20
+
     steps:
     - uses: actions/checkout@v5
+      with:
+        submodules: recursive
 
     - name: Set reusable strings
       # Turn repeated input strings (such as the build output directory) into step outputs. These step outputs can be used throughout the workflow file.
@@ -60,6 +74,7 @@ jobs:
         -DCMAKE_C_COMPILER=${{ matrix.c_compiler }}
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
         -DCMAKE_CXX_STANDARD=11
+        -DENABLE_TESTING=ON
         -S ${{ github.workspace }}
 
     - name: Build
@@ -70,4 +85,6 @@ jobs:
       working-directory: ${{ steps.strings.outputs.build-output-dir }}
       # Execute tests defined by the CMake configuration. Note that --build-config is needed because the default Windows generator is a multi-config generator (Visual Studio generator).
       # See https://cmake.org/cmake/help/latest/manual/ctest.1.html for more detail
-      run: ctest --build-config ${{ matrix.build_type }}
+      env:
+        AMQP_BROKER: localhost
+      run: ctest --build-config ${{ matrix.build_type }} --output-on-failure
