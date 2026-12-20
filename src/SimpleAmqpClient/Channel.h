@@ -329,7 +329,7 @@ class SIMPLEAMQPCLIENT_EXPORT Channel : boost::noncopyable {
                                    int frame_max = 131072);
 
  private:
-  class ChannelImpl;
+  class SIMPLEAMQPCLIENT_NO_EXPORT ChannelImpl;
 
  public:
   explicit Channel(ChannelImpl *impl);

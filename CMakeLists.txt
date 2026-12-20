@@ -210,6 +210,22 @@ if (WIN32)
   endif ()
 endif ()
 
+if (BUILD_SHARED_LIBS)
+  set_target_properties(SimpleAmqpClient PROPERTIES
+    CXX_VISIBILITY_PRESET hidden
+    VISIBILITY_INLINES_HIDDEN ON
+  )
+endif ()
+
+include(GenerateExportHeader)
+set(_sac_export_header "${CMAKE_CURRENT_BINARY_DIR}/include/SimpleAmqpClient/Export.h")
+generate_export_header(SimpleAmqpClient
+  BASE_NAME SIMPLEAMQPCLIENT
+  EXPORT_FILE_NAME "${_sac_export_header}"
+  STATIC_DEFINE SimpleAmqpClient_STATIC
+)
+target_sources(SimpleAmqpClient PRIVATE "${_sac_export_header}")
+
 # Some smoke tests:
 
 option(ENABLE_TESTING "Enable smoke tests" OFF)
@@ -289,6 +305,7 @@ install(FILES
     src/SimpleAmqpClient/SimpleAmqpClient.h
     src/SimpleAmqpClient/Table.h
     src/SimpleAmqpClient/Util.h
+    ${_sac_export_header}
     ${_sac_version_header}
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/SimpleAmqpClient
     )

@@ -28,15 +28,7 @@
  * ***** END LICENSE BLOCK *****
  */
 
-#if defined(WIN32) && !defined(SimpleAmqpClient_STATIC)
-#   ifdef SimpleAmqpClient_EXPORTS
-#       define SIMPLEAMQPCLIENT_EXPORT __declspec(dllexport)
-#   else
-#       define SIMPLEAMQPCLIENT_EXPORT __declspec(dllimport)
-#   endif
-#else
-#   define SIMPLEAMQPCLIENT_EXPORT
-#endif
+#include "SimpleAmqpClient/Export.h"
 
 #if defined(__GNUC__) || defined(__clang__)
 #define SAC_DEPRECATED(msg) __attribute__((deprecated(msg)))
