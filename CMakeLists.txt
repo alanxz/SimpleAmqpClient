@@ -104,10 +104,6 @@ endif()
 
 option(ENABLE_SSL_SUPPORT "Enable SSL support." ${Rabbitmqc_SSL_ENABLED})
 
-if (WIN32)
-    set(SOCKET_LIBRARY ws2_32)
-endif ()
-
 set(SAC_LIB_SRCS
     src/SimpleAmqpClient/SimpleAmqpClient.h
 
@@ -283,13 +279,34 @@ if (BUILD_API_DOCS)
     )
 endif ()
 
-install(TARGETS SimpleAmqpClient
-    RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
-    ARCHIVE DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    LIBRARY DESTINATION ${CMAKE_INSTALL_LIBDIR}
-    )
+option(
+  SIMPLEAMQPCLIENT_INSTALL
+  "Generate install rules for SimpleAmqpClient"
+  "${PROJECT_IS_TOP_LEVEL}"
+)
 
-install(FILES
+if (SIMPLEAMQPCLIENT_INSTALL AND NOT CMAKE_SKIP_INSTALL_RULES)
+  set(SIMPLEAMQPCLIENT_INSTALL_CMAKEDIR
+    "${CMAKE_INSTALL_LIBDIR}/cmake/SimpleAmqpClient"
+    CACHE STRING "Install directory for SimpleAmqpClient CMake package files"
+  )
+  mark_as_advanced(SIMPLEAMQPCLIENT_INSTALL_CMAKEDIR)
+
+  install(TARGETS SimpleAmqpClient
+    EXPORT SimpleAmqpClientTargets
+    RUNTIME
+      DESTINATION "${CMAKE_INSTALL_BINDIR}"
+      COMPONENT SimpleAmqpClient_Runtime
+    LIBRARY
+      DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+      COMPONENT SimpleAmqpClient_Runtime
+      NAMELINK_COMPONENT SimpleAmqpClient_Development
+    ARCHIVE
+      DESTINATION "${CMAKE_INSTALL_LIBDIR}"
+      COMPONENT SimpleAmqpClient_Development
+  )
+
+  install(FILES
     src/SimpleAmqpClient/AmqpException.h
     src/SimpleAmqpClient/AmqpLibraryException.h
     src/SimpleAmqpClient/AmqpResponseLibraryException.h
@@ -307,109 +324,166 @@ install(FILES
     src/SimpleAmqpClient/Util.h
     ${_sac_export_header}
     ${_sac_version_header}
-    DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/SimpleAmqpClient
+    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/SimpleAmqpClient"
+    COMPONENT SimpleAmqpClient_Development
+  )
+
+  install(EXPORT SimpleAmqpClientTargets
+    FILE SimpleAmqpClientTargets.cmake
+    NAMESPACE SimpleAmqpClient::
+    DESTINATION "${SIMPLEAMQPCLIENT_INSTALL_CMAKEDIR}"
+    COMPONENT SimpleAmqpClient_Development
+  )
+
+  include(CMakePackageConfigHelpers)
+
+  set(_SAC_STATIC_BUILD OFF)
+  get_target_property(_sac_target_type SimpleAmqpClient TYPE)
+  if (_sac_target_type STREQUAL "STATIC_LIBRARY")
+    set(_SAC_STATIC_BUILD ON)
+  endif ()
+
+  set(_SAC_NEEDS_BOOST_SYSTEM OFF)
+  if (Boost_VERSION VERSION_LESS 1.69)
+    set(_SAC_NEEDS_BOOST_SYSTEM ON)
+  endif ()
+
+  set(_SAC_SSL_ENABLED OFF)
+  if (ENABLE_SSL_SUPPORT)
+    set(_SAC_SSL_ENABLED ON)
+  endif ()
+
+  configure_package_config_file(
+    "${CMAKE_CURRENT_SOURCE_DIR}/cmake/SimpleAmqpClientConfig.cmake.in"
+    "${CMAKE_CURRENT_BINARY_DIR}/SimpleAmqpClientConfig.cmake"
+    INSTALL_DESTINATION "${SIMPLEAMQPCLIENT_INSTALL_CMAKEDIR}"
+  )
+
+  write_basic_package_version_file(
+    "${CMAKE_CURRENT_BINARY_DIR}/SimpleAmqpClientConfigVersion.cmake"
+    VERSION "${PROJECT_VERSION}"
+    COMPATIBILITY SameMajorVersion
+  )
+
+  install(FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/SimpleAmqpClientConfig.cmake"
+    "${CMAKE_CURRENT_BINARY_DIR}/SimpleAmqpClientConfigVersion.cmake"
+    DESTINATION "${SIMPLEAMQPCLIENT_INSTALL_CMAKEDIR}"
+    COMPONENT SimpleAmqpClient_Development
+  )
+
+  if (_SAC_STATIC_BUILD AND NOT _sac_rabbitmq_from_config)
+    install(FILES
+      "${CMAKE_CURRENT_SOURCE_DIR}/cmake/FindRabbitmqc.cmake"
+      DESTINATION "${SIMPLEAMQPCLIENT_INSTALL_CMAKEDIR}"
+      COMPONENT SimpleAmqpClient_Development
     )
+  endif ()
 
-set(prefix "${CMAKE_INSTALL_PREFIX}")
-set(exec_prefix "\${prefix}")
-if (IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}")
-    set(libdir "${CMAKE_INSTALL_LIBDIR}")
-else ()
-    set(libdir "\${prefix}/${CMAKE_INSTALL_LIBDIR}")
+  set(prefix "${CMAKE_INSTALL_PREFIX}")
+  set(exec_prefix "\${prefix}")
+  if (IS_ABSOLUTE "${CMAKE_INSTALL_LIBDIR}")
+      set(libdir "${CMAKE_INSTALL_LIBDIR}")
+  else ()
+      set(libdir "\${prefix}/${CMAKE_INSTALL_LIBDIR}")
+  endif ()
+  if (IS_ABSOLUTE "${CMAKE_INSTALL_INCLUDEDIR}")
+      set(includedir "${CMAKE_INSTALL_INCLUDEDIR}")
+  else ()
+      set(includedir "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
+  endif ()
+  if(WIN32)
+      get_target_property(SIMPLEAMQPCLIENT_LIB SimpleAmqpClient OUTPUT_NAME)
+  else(WIN32)
+      set(SIMPLEAMQPCLIENT_LIB SimpleAmqpClient)
+  endif(WIN32)
+
+  # Propagate package dependencies
+  set(requires_public "")
+  set(requires_private "")
+  if (BUILD_SHARED_LIBS)
+      set(requires_private "librabbitmq")
+  else (BUILD_SHARED_LIBS)
+      set(requires_public "librabbitmq")
+  endif (BUILD_SHARED_LIBS)
+
+  # Propagate interface compile definitions
+  set(SIMPLEAMQPCLIENT_DEFINITIONS "")
+  get_target_property(propagated_definitions SimpleAmqpClient INTERFACE_COMPILE_DEFINITIONS)
+  if (propagated_definitions)
+      foreach(_def ${propagated_definitions})
+          set(SIMPLEAMQPCLIENT_DEFINITIONS "${SIMPLEAMQPCLIENT_DEFINITIONS} -D${_def}")
+      endforeach()
+  endif(propagated_definitions)
+  string(STRIP "${SIMPLEAMQPCLIENT_DEFINITIONS}" SIMPLEAMQPCLIENT_DEFINITIONS)
+
+  # Propagate library dependencies
+  set(libs_private "")
+  set(libs_public "")
+  set(extra_static_libs "")
+
+  if (BUILD_SHARED_LIBS)
+      set(populate_libs "libs_private")
+  else (BUILD_SHARED_LIBS)
+      set(populate_libs "libs_public")
+      if (WIN32)
+          set(extra_static_libs "ws2_32")
+      endif ()
+  endif (BUILD_SHARED_LIBS)
+
+  set(_LASTLIBPATH "")
+  foreach(_lib ${_sac_boost_private_libs} ${extra_static_libs})
+
+      # Check if Boost provided actual library paths or imported targets
+      if(TARGET "${_lib}")
+          get_target_property(_lib_type "${_lib}" TYPE)
+          if(_lib_type STREQUAL "INTERFACE_LIBRARY")
+              continue()
+          endif()
+          get_target_property(_lib_loc "${_lib}" IMPORTED_LOCATION)
+          if(NOT _lib_loc)
+              set(_lib_candidates RELEASE RELWITHDEBINFO MINSIZEREL DEBUG)
+              get_target_property(_lib_configs "${_lib}" IMPORTED_CONFIGURATIONS)
+              if(_lib_configs)
+                  list(APPEND _lib_candidates ${_lib_configs})
+              endif()
+              foreach(_cfg IN LISTS _lib_candidates)
+                  string(TOUPPER "${_cfg}" _cfg_upper)
+                  get_target_property(_lib_loc "${_lib}" "IMPORTED_LOCATION_${_cfg_upper}")
+                  if(_lib_loc)
+                      break()
+                  endif()
+              endforeach()
+          endif()
+          if(NOT _lib_loc)
+              continue()
+          endif()
+          set(_lib "${_lib_loc}")
+      endif()
+
+      get_filename_component(_LIBPATH "${_lib}" DIRECTORY)
+      if (NOT "${_LIBPATH}" STREQUAL "${_LASTLIBPATH}" AND NOT "${_LIBPATH}" STREQUAL "")
+          set(${populate_libs} "${${populate_libs}} -L\"${_LIBPATH}\"")
+          set(_LASTLIBPATH "${_LIBPATH}")
+      endif()
+
+      get_filename_component(_LIBNAME "${_lib}" NAME_WE)
+      if (NOT _LIBNAME STREQUAL "debug" AND NOT _LIBNAME STREQUAL "optimized")
+          if (NOT WIN32)
+              string(REGEX REPLACE "^lib" "" _LIBNAME "${_LIBNAME}")
+          endif()
+          set(_LIBNAME "-l${_LIBNAME}")
+          set(${populate_libs} "${${populate_libs}} ${_LIBNAME}")
+      endif()
+  endforeach()
+  string(STRIP "${libs_public}" libs_public)
+  string(STRIP "${libs_private}" libs_private)
+
+  configure_file(libSimpleAmqpClient.pc.in ${CMAKE_CURRENT_BINARY_DIR}/libSimpleAmqpClient.pc @ONLY)
+
+  install(FILES
+    "${CMAKE_CURRENT_BINARY_DIR}/libSimpleAmqpClient.pc"
+    DESTINATION "${CMAKE_INSTALL_LIBDIR}/pkgconfig"
+    COMPONENT SimpleAmqpClient_Development
+  )
 endif ()
-if (IS_ABSOLUTE "${CMAKE_INSTALL_INCLUDEDIR}")
-    set(includedir "${CMAKE_INSTALL_INCLUDEDIR}")
-else ()
-    set(includedir "\${prefix}/${CMAKE_INSTALL_INCLUDEDIR}")
-endif ()
-if(WIN32)
-    get_target_property(SIMPLEAMQPCLIENT_LIB SimpleAmqpClient OUTPUT_NAME)
-else(WIN32)
-    set(SIMPLEAMQPCLIENT_LIB SimpleAmqpClient)
-endif(WIN32)
-
-# Propagate package dependencies
-set(requires_public "")
-set(requires_private "")
-if (BUILD_SHARED_LIBS)
-    set(requires_private "librabbitmq")
-else (BUILD_SHARED_LIBS)
-    set(requires_public "librabbitmq")
-endif (BUILD_SHARED_LIBS)
-
-# Propagate interface compile definitions
-set(SIMPLEAMQPCLIENT_DEFINITIONS "")
-get_target_property(propagated_definitions SimpleAmqpClient INTERFACE_COMPILE_DEFINITIONS)
-if (propagated_definitions)
-    foreach(_def ${propagated_definitions})
-        set(SIMPLEAMQPCLIENT_DEFINITIONS "${SIMPLEAMQPCLIENT_DEFINITIONS} -D${_def}")
-    endforeach()
-endif(propagated_definitions)
-string(STRIP "${SIMPLEAMQPCLIENT_DEFINITIONS}" SIMPLEAMQPCLIENT_DEFINITIONS)
-
-# Propagate library dependencies
-set(libs_private "")
-set(libs_public "")
-set(extra_static_libs "")
-
-if (BUILD_SHARED_LIBS)
-    set(populate_libs "libs_private")
-else (BUILD_SHARED_LIBS)
-    set(populate_libs "libs_public")
-    set(extra_static_libs "${SOCKET_LIBRARY}")
-endif (BUILD_SHARED_LIBS)
-
-set(_LASTLIBPATH "")
-foreach(_lib ${_sac_boost_private_libs} ${extra_static_libs})
-
-    # Check if Boost provided actual library paths or imported targets
-    if(TARGET "${_lib}")
-        get_target_property(_lib_type "${_lib}" TYPE)
-        if(_lib_type STREQUAL "INTERFACE_LIBRARY")
-            continue()
-        endif()
-        get_target_property(_lib_loc "${_lib}" IMPORTED_LOCATION)
-        if(NOT _lib_loc)
-            set(_lib_candidates RELEASE RELWITHDEBINFO MINSIZEREL DEBUG)
-            get_target_property(_lib_configs "${_lib}" IMPORTED_CONFIGURATIONS)
-            if(_lib_configs)
-                list(APPEND _lib_candidates ${_lib_configs})
-            endif()
-            foreach(_cfg IN LISTS _lib_candidates)
-                string(TOUPPER "${_cfg}" _cfg_upper)
-                get_target_property(_lib_loc "${_lib}" "IMPORTED_LOCATION_${_cfg_upper}")
-                if(_lib_loc)
-                    break()
-                endif()
-            endforeach()
-        endif()
-        if(NOT _lib_loc)
-            continue()
-        endif()
-        set(_lib "${_lib_loc}")
-    endif()
-
-    get_filename_component(_LIBPATH "${_lib}" DIRECTORY)
-    if (NOT "${_LIBPATH}" STREQUAL "${_LASTLIBPATH}" AND NOT "${_LIBPATH}" STREQUAL "")
-        set(${populate_libs} "${${populate_libs}} -L\"${_LIBPATH}\"")
-        set(_LASTLIBPATH "${_LIBPATH}")
-    endif()
-
-    get_filename_component(_LIBNAME "${_lib}" NAME_WE)
-    if (NOT _LIBNAME STREQUAL "debug" AND NOT _LIBNAME STREQUAL "optimized")
-        if (NOT WIN32)
-            string(REGEX REPLACE "^lib" "" _LIBNAME "${_LIBNAME}")
-        endif()
-        set(_LIBNAME "-l${_LIBNAME}")
-        set(${populate_libs} "${${populate_libs}} ${_LIBNAME}")
-    endif()
-endforeach()
-string(STRIP "${libs_public}" libs_public)
-string(STRIP "${libs_private}" libs_private)
-
-configure_file(libSimpleAmqpClient.pc.in ${CMAKE_CURRENT_BINARY_DIR}/libSimpleAmqpClient.pc @ONLY)
-
-install(FILES
-    ${CMAKE_CURRENT_BINARY_DIR}/libSimpleAmqpClient.pc
-    DESTINATION ${CMAKE_INSTALL_LIBDIR}/pkgconfig
-    )
