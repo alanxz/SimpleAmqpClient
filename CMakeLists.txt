@@ -181,7 +181,9 @@ if (ENABLE_TESTING)
     set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
     set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
 
-    # This only affects targets declared after this.
+    # Build bundled googletest statically without shadowing BUILD_SHARED_LIBS
+    # for the rest of the file (e.g. pkg-config generation).
+    set(_sac_saved_build_shared_libs "${BUILD_SHARED_LIBS}")
     set(BUILD_SHARED_LIBS OFF)
 
     mark_as_advanced(BUILD_GMOCK)
@@ -203,6 +205,8 @@ if (ENABLE_TESTING)
     else ()
         add_subdirectory(third-party/googletest)
     endif ()
+    set(BUILD_SHARED_LIBS "${_sac_saved_build_shared_libs}")
+    unset(_sac_saved_build_shared_libs)
     add_subdirectory(testing)
 endif (ENABLE_TESTING)
 
