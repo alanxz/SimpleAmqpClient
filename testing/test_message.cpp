@@ -26,8 +26,6 @@
  * ***** END LICENSE BLOCK *****
  */
 
-#include <amqp.h>
-
 #include <algorithm>
 #include <boost/array.hpp>
 #include <iostream>
