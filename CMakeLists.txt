@@ -7,11 +7,7 @@ project(SimpleAmqpClient
   LANGUAGES CXX
 )
 
-if(NOT DEFINED CMAKE_CXX_STANDARD)
-  set(CMAKE_CXX_STANDARD 98)
-endif()
-set(CMAKE_CXX_STANDARD_REQUIRED ON)
-set(CMAKE_CXX_EXTENSIONS OFF)
+include(GNUInstallDirs)
 
 # Follow all steps below in order to calculate new ABI version when updating the library
 # NOTE: THIS IS UNRELATED to the actual project version
@@ -108,14 +104,6 @@ endif()
 
 option(ENABLE_SSL_SUPPORT "Enable SSL support." ${Rabbitmqc_SSL_ENABLED})
 
-if (ENABLE_SSL_SUPPORT)
-  add_definitions(-DSAC_SSL_SUPPORT_ENABLED)
-endif()
-
-include_directories(BEFORE src
-    ${CMAKE_CURRENT_BINARY_DIR}/include
-    ${CMAKE_CURRENT_BINARY_DIR})
-
 if (WIN32)
     set(SOCKET_LIBRARY ws2_32)
 endif ()
@@ -167,17 +155,59 @@ set(SAC_LIB_SRCS
     )
 
 
-add_library(SimpleAmqpClient ${SAC_LIB_SRCS})
-target_link_libraries(SimpleAmqpClient ${_sac_rabbitmq_target} ${SOCKET_LIBRARY} Boost::headers ${_sac_boost_private_libs})
+add_library(SimpleAmqpClient)
+add_library(SimpleAmqpClient::SimpleAmqpClient ALIAS SimpleAmqpClient)
+
+target_sources(SimpleAmqpClient PRIVATE ${SAC_LIB_SRCS})
+
+target_compile_features(SimpleAmqpClient PUBLIC cxx_std_11)
+
+target_include_directories(SimpleAmqpClient
+  PUBLIC
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
+    $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>
+    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+)
+
+target_compile_definitions(SimpleAmqpClient
+  PRIVATE
+    $<$<BOOL:${ENABLE_SSL_SUPPORT}>:SAC_SSL_SUPPORT_ENABLED>
+)
+
+if (NOT BUILD_SHARED_LIBS)
+  target_compile_definitions(SimpleAmqpClient PUBLIC SimpleAmqpClient_STATIC)
+endif ()
+
+if (WIN32 AND TARGET Boost::disable_autolinking)
+  target_compile_definitions(SimpleAmqpClient PRIVATE BOOST_ALL_NO_LIB)
+endif ()
+
+target_link_libraries(SimpleAmqpClient
+  PUBLIC
+    Boost::headers
+  PRIVATE
+    ${_sac_rabbitmq_target}
+    ${_sac_boost_private_libs}
+    $<$<PLATFORM_ID:Windows>:ws2_32>
+)
+
+set_target_properties(SimpleAmqpClient PROPERTIES
+  EXPORT_NAME SimpleAmqpClient
+  CXX_EXTENSIONS OFF
+  VERSION ${SAC_VERSION}
+  SOVERSION ${SAC_SOVERSION}
+)
 
 if (WIN32)
-    if (NOT BUILD_SHARED_LIBS)
-        target_compile_definitions(SimpleAmqpClient PUBLIC SimpleAmqpClient_STATIC)
-    endif ()
-
-    set_target_properties(SimpleAmqpClient PROPERTIES VERSION ${SAC_VERSION} OUTPUT_NAME SimpleAmqpClient.${SAC_SOVERSION})
-else ()
-    set_target_properties(SimpleAmqpClient PROPERTIES VERSION ${SAC_VERSION} SOVERSION ${SAC_SOVERSION})
+  if (MSVC AND NOT BUILD_SHARED_LIBS)
+    set_target_properties(SimpleAmqpClient PROPERTIES
+      OUTPUT_NAME "libSimpleAmqpClient.${SAC_SOVERSION}"
+    )
+  else ()
+    set_target_properties(SimpleAmqpClient PROPERTIES
+      OUTPUT_NAME "SimpleAmqpClient.${SAC_SOVERSION}"
+    )
+  endif ()
 endif ()
 
 # Some smoke tests:
@@ -236,8 +266,6 @@ if (BUILD_API_DOCS)
     SOURCES ${CMAKE_CURRENT_SOURCE_DIR}/Doxyfile.in
     )
 endif ()
-
-include(GNUInstallDirs)
 
 install(TARGETS SimpleAmqpClient
     RUNTIME DESTINATION ${CMAKE_INSTALL_BINDIR}
