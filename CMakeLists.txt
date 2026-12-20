@@ -227,40 +227,10 @@ target_sources(SimpleAmqpClient PRIVATE "${_sac_export_header}")
 option(ENABLE_TESTING "Enable smoke tests" OFF)
 
 if (ENABLE_TESTING)
-    enable_testing()
-
-    set(BUILD_GTEST ON CACHE BOOL "" FORCE)
-    set(BUILD_GMOCK OFF CACHE BOOL "" FORCE)
-    set(INSTALL_GTEST OFF CACHE BOOL "" FORCE)
-
-    # Build bundled googletest statically without shadowing BUILD_SHARED_LIBS
-    # for the rest of the file (e.g. pkg-config generation).
-    set(_sac_saved_build_shared_libs "${BUILD_SHARED_LIBS}")
-    set(BUILD_SHARED_LIBS OFF)
-
-    mark_as_advanced(BUILD_GMOCK)
-    mark_as_advanced(BUILD_GTEST)
-    mark_as_advanced(INSTALL_GTEST)
-    mark_as_advanced(gmock_build_tests)
-    mark_as_advanced(gtest_build_samples)
-    mark_as_advanced(gtest_build_tests)
-    mark_as_advanced(gtest_disable_pthreads)
-    mark_as_advanced(gtest_force_shared_crt)
-    mark_as_advanced(gtest_hide_internal_symbols)
-
-    # The bundled googletest declares cmake_minimum_required(VERSION 2.8.8),
-    # which CMake >= 4.0 rejects. Let it configure with 3.5-era policies.
-    if (NOT DEFINED CMAKE_POLICY_VERSION_MINIMUM)
-        set(CMAKE_POLICY_VERSION_MINIMUM 3.5)
-        add_subdirectory(third-party/googletest)
-        unset(CMAKE_POLICY_VERSION_MINIMUM)
-    else ()
-        add_subdirectory(third-party/googletest)
-    endif ()
-    set(BUILD_SHARED_LIBS "${_sac_saved_build_shared_libs}")
-    unset(_sac_saved_build_shared_libs)
-    add_subdirectory(testing)
-endif (ENABLE_TESTING)
+  enable_testing()
+  find_package(GTest REQUIRED)
+  add_subdirectory(testing)
+endif ()
 
 
 # Documentation generation
