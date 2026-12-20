@@ -45,48 +45,32 @@ set(SAC_APIVERSION ${_API_VERSION_MAJOR}.${_API_VERSION_MINOR}.${_API_VERSION_PA
 
 option(BUILD_SHARED_LIBS "Build SimpleAmqpClient as a shared library" ON)
 
-# Force the use of static boost library for static libraries
-include(CMakeDependentOption)
-
-cmake_dependent_option(
-    Boost_Dynamic_Linking_ENABLED
-    "Enable boost dynamic linking"
-    ON
-    "BUILD_SHARED_LIBS"
-    OFF
-    )
-
-if(Boost_Dynamic_Linking_ENABLED)
-  set(Boost_USE_STATIC_LIBS OFF)
-else()
-  set(Boost_USE_STATIC_LIBS ON)
-endif()
-set(Boost_USE_STATIC_RUNTIME OFF)
-
-find_package(Boost 1.47.0 COMPONENTS chrono REQUIRED)
-if(Boost_VERSION VERSION_LESS 1.89)
-  find_package(Boost 1.47.0 COMPONENTS chrono system REQUIRED)
-endif()
-include_directories(SYSTEM ${Boost_INCLUDE_DIRS})
-link_directories(${Boost_LIBRARY_DIRS})
+find_package(Boost 1.47.0 REQUIRED COMPONENTS chrono)
+set(_sac_boost_private_libs Boost::chrono)
+if (Boost_VERSION VERSION_LESS 1.69)
+  find_package(Boost 1.47.0 REQUIRED COMPONENTS system)
+  list(APPEND _sac_boost_private_libs Boost::system)
+endif ()
 
 # Try using the CMake config modules first
+set(_sac_rabbitmq_from_config OFF)
 find_package(rabbitmq-c CONFIG QUIET)
 if (rabbitmq-c_FOUND)
+    set(_sac_rabbitmq_from_config ON)
     if (BUILD_SHARED_LIBS AND TARGET rabbitmq::rabbitmq)
-        set(Rabbitmqc_LIBRARY rabbitmq::rabbitmq)
+        set(_sac_rabbitmq_target rabbitmq::rabbitmq)
     elseif (NOT BUILD_SHARED_LIBS AND TARGET rabbitmq::rabbitmq-static)
-        set(Rabbitmqc_LIBRARY rabbitmq::rabbitmq-static)
+        set(_sac_rabbitmq_target rabbitmq::rabbitmq-static)
     elseif (TARGET rabbitmq::rabbitmq)
-        set(Rabbitmqc_LIBRARY rabbitmq::rabbitmq)
+        set(_sac_rabbitmq_target rabbitmq::rabbitmq)
     elseif (TARGET rabbitmq::rabbitmq-static)
-        set(Rabbitmqc_LIBRARY rabbitmq::rabbitmq-static)
+        set(_sac_rabbitmq_target rabbitmq::rabbitmq-static)
     endif()
 
     if (DEFINED RMQ_USES_OPENSSL)
         set(Rabbitmqc_SSL_ENABLED "${RMQ_USES_OPENSSL}")
     else()
-        get_target_property(_rmqc_inc_dirs ${Rabbitmqc_LIBRARY} INTERFACE_INCLUDE_DIRECTORIES)
+        get_target_property(_rmqc_inc_dirs ${_sac_rabbitmq_target} INTERFACE_INCLUDE_DIRECTORIES)
         if (_rmqc_inc_dirs)
             find_file(_Rabbitmqc_SSL_HEADER
                 NAMES amqp_ssl_socket.h rabbitmq-c/ssl_socket.h
@@ -107,9 +91,22 @@ if (rabbitmq-c_FOUND)
         unset(_rmqc_inc_dirs)
     endif()
 else()
-    list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/Modules")
+    if (DEFINED CMAKE_MODULE_PATH)
+        set(_sac_saved_module_path "${CMAKE_MODULE_PATH}")
+        set(_sac_had_module_path ON)
+    else()
+        set(_sac_had_module_path OFF)
+    endif()
+    list(APPEND CMAKE_MODULE_PATH "${CMAKE_CURRENT_SOURCE_DIR}/cmake")
     find_package(Rabbitmqc REQUIRED)
-    INCLUDE_DIRECTORIES(SYSTEM ${Rabbitmqc_INCLUDE_DIRS})
+    if (_sac_had_module_path)
+        set(CMAKE_MODULE_PATH "${_sac_saved_module_path}")
+        unset(_sac_saved_module_path)
+    else()
+        unset(CMAKE_MODULE_PATH)
+    endif()
+    unset(_sac_had_module_path)
+    set(_sac_rabbitmq_target rabbitmq::rabbitmq)
 endif()
 
 option(ENABLE_SSL_SUPPORT "Enable SSL support." ${Rabbitmqc_SSL_ENABLED})
@@ -173,7 +170,7 @@ set(SAC_LIB_SRCS
 
 
 add_library(SimpleAmqpClient ${SAC_LIB_SRCS})
-target_link_libraries(SimpleAmqpClient ${Rabbitmqc_LIBRARY} ${SOCKET_LIBRARY} ${Boost_LIBRARIES} $<$<BOOL:${Boost_Dynamic_Linking_ENABLED}>:Boost::dynamic_linking>)
+target_link_libraries(SimpleAmqpClient ${_sac_rabbitmq_target} ${SOCKET_LIBRARY} Boost::headers ${_sac_boost_private_libs})
 
 if (WIN32)
     if (NOT BUILD_SHARED_LIBS)
@@ -320,7 +317,7 @@ else (BUILD_SHARED_LIBS)
 endif (BUILD_SHARED_LIBS)
 
 set(_LASTLIBPATH "")
-foreach(_lib ${Boost_LIBRARIES} ${extra_static_libs})
+foreach(_lib ${_sac_boost_private_libs} ${extra_static_libs})
 
     # Check if Boost provided actual library paths or imported targets
     if(TARGET "${_lib}")
