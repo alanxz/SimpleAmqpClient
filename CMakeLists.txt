@@ -152,6 +152,7 @@ set(SAC_LIB_SRCS
 
     src/SimpleAmqpClient/BadUriException.h
     src/SimpleAmqpClient/ConnectionClosedException.h
+    src/SimpleAmqpClient/ConsumerCancelledException.h
     src/SimpleAmqpClient/ConsumerTagNotFoundException.h
     src/SimpleAmqpClient/MessageRejectedException.h
 
@@ -166,6 +167,8 @@ set(SAC_LIB_SRCS
 
     src/SimpleAmqpClient/TableImpl.h
     src/TableImpl.cpp
+
+    src/SimpleAmqpClient/Version.h
     )
 
 
