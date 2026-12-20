@@ -1,5 +1,3 @@
-include_directories(BEFORE SYSTEM ${gtest_SOURCE_DIR}/include)
-
 add_executable(test_api
     connected_test.h
     test_connect.cpp
@@ -14,5 +12,7 @@ add_executable(test_api
     test_ack.cpp
     test_nack.cpp
     )
-target_link_libraries(test_api PRIVATE SimpleAmqpClient::SimpleAmqpClient gtest gtest_main)
-add_test(test_api test_api)
+target_link_libraries(test_api PRIVATE SimpleAmqpClient::SimpleAmqpClient GTest::gtest GTest::gtest_main)
+
+include(GoogleTest)
+gtest_discover_tests(test_api DISCOVERY_MODE PRE_TEST)

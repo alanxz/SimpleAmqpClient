@@ -21,6 +21,7 @@ Known to work in the following environments:
 +  [rabbitmq-c](http://github.com/alanxz/rabbitmq-c) you'll need version 0.8.0 or better.
 +  [cmake 3.25+](https://cmake.org/) what is needed for the build system
 +  [Doxygen](http://www.stack.nl/~dimitri/doxygen/) OPTIONAL only necessary to generate API documentation
++  [GoogleTest](https://github.com/google/googletest) OPTIONAL only necessary when building tests (`-DENABLE_TESTING=ON`)
 
 ### Build procedure
 This is a typical cmake project, it should work like most typical cmake projects:
