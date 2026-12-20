@@ -5,7 +5,7 @@
 #---------------------------------------------------------------------------
 DOXYFILE_ENCODING      = UTF-8
 PROJECT_NAME           = "SimpleAmqpClient"
-PROJECT_NUMBER         = "@SAC_APIVERSION@"
+PROJECT_NUMBER         = "@PROJECT_VERSION@"
 PROJECT_BRIEF          = "A C++ wrapper around the rabbitmq-c AMQP client library"
 PROJECT_LOGO           =
 OUTPUT_DIRECTORY       = .
@@ -97,6 +97,7 @@ WARN_LOGFILE           =
 # configuration options related to the input files
 #---------------------------------------------------------------------------
 INPUT                  = "@CMAKE_CURRENT_SOURCE_DIR@/src/SimpleAmqpClient"
+INPUT                 += "@CMAKE_CURRENT_BINARY_DIR@/include/SimpleAmqpClient/Version.h"
 INPUT                 += "@CMAKE_CURRENT_SOURCE_DIR@/README.md"
 USE_MDFILE_AS_MAINPAGE = README.md
 INPUT_ENCODING         = UTF-8
@@ -240,7 +241,7 @@ ENABLE_PREPROCESSING   = YES
 MACRO_EXPANSION        = YES
 EXPAND_ONLY_PREDEF     = NO
 SEARCH_INCLUDES        = YES
-INCLUDE_PATH           = @CMAKE_CURRENT_SOURCE_DIR@/src
+INCLUDE_PATH           = "@CMAKE_CURRENT_SOURCE_DIR@/src" "@CMAKE_CURRENT_BINARY_DIR@/include"
 INCLUDE_FILE_PATTERNS  =
 PREDEFINED             = GENERATING_DOCUMENTATION
 EXPAND_AS_DEFINED      =

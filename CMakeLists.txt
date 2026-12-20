@@ -1,11 +1,11 @@
-# Most widely used distributions have cmake 3.5 or greater available as of March
-# 2019.  A notable exception is RHEL-7 (CentOS7).  You can install a current
-# version of CMake by first installing Extra Packages for Enterprise Linux
-# (https://fedoraproject.org/wiki/EPEL#Extra_Packages_for_Enterprise_Linux_.28EPEL.29)
-# and then issuing `yum install cmake3` on the command line.
-cmake_minimum_required(VERSION 3.5)
+cmake_minimum_required(VERSION 3.25...4.0)
 
-project(SimpleAmqpClient LANGUAGES CXX)
+project(SimpleAmqpClient
+  VERSION 2.6.0
+  DESCRIPTION "C++ wrapper around the rabbitmq-c AMQP client library"
+  HOMEPAGE_URL "https://github.com/alanxz/SimpleAmqpClient"
+  LANGUAGES CXX
+)
 
 if(NOT DEFINED CMAKE_CXX_STANDARD)
   set(CMAKE_CXX_STANDARD 98)
@@ -33,15 +33,12 @@ math(EXPR SAC_SOVERSION_PATCH "${SAC_SOVERSION_REVISION}")
 set(SAC_VERSION ${SAC_SOVERSION_MAJOR}.${SAC_SOVERSION_MINOR}.${SAC_SOVERSION_PATCH})
 set(SAC_SOVERSION ${SAC_SOVERSION_MAJOR})
 
-file(STRINGS src/SimpleAmqpClient/Version.h _API_VERSION_MAJOR REGEX "^#define SIMPLEAMQPCLIENT_VERSION_MAJOR [0-9]+$")
-file(STRINGS src/SimpleAmqpClient/Version.h _API_VERSION_MINOR REGEX "^#define SIMPLEAMQPCLIENT_VERSION_MINOR [0-9]+$")
-file(STRINGS src/SimpleAmqpClient/Version.h _API_VERSION_PATCH REGEX "^#define SIMPLEAMQPCLIENT_VERSION_PATCH [0-9]+$")
-
-string(REGEX MATCH "[0-9]+" _API_VERSION_MAJOR ${_API_VERSION_MAJOR})
-string(REGEX MATCH "[0-9]+" _API_VERSION_MINOR ${_API_VERSION_MINOR})
-string(REGEX MATCH "[0-9]+" _API_VERSION_PATCH ${_API_VERSION_PATCH})
-
-set(SAC_APIVERSION ${_API_VERSION_MAJOR}.${_API_VERSION_MINOR}.${_API_VERSION_PATCH})
+set(_sac_version_header "${CMAKE_CURRENT_BINARY_DIR}/include/SimpleAmqpClient/Version.h")
+configure_file(
+  "${CMAKE_CURRENT_SOURCE_DIR}/cmake/Version.h.in"
+  "${_sac_version_header}"
+  @ONLY
+)
 
 option(BUILD_SHARED_LIBS "Build SimpleAmqpClient as a shared library" ON)
 
@@ -116,6 +113,7 @@ if (ENABLE_SSL_SUPPORT)
 endif()
 
 include_directories(BEFORE src
+    ${CMAKE_CURRENT_BINARY_DIR}/include
     ${CMAKE_CURRENT_BINARY_DIR})
 
 if (WIN32)
@@ -165,7 +163,7 @@ set(SAC_LIB_SRCS
     src/SimpleAmqpClient/TableImpl.h
     src/TableImpl.cpp
 
-    src/SimpleAmqpClient/Version.h
+    ${_sac_version_header}
     )
 
 
@@ -263,7 +261,7 @@ install(FILES
     src/SimpleAmqpClient/SimpleAmqpClient.h
     src/SimpleAmqpClient/Table.h
     src/SimpleAmqpClient/Util.h
-    src/SimpleAmqpClient/Version.h
+    ${_sac_version_header}
     DESTINATION ${CMAKE_INSTALL_INCLUDEDIR}/SimpleAmqpClient
     )
 

@@ -5,7 +5,7 @@ includedir=@includedir@
 
 Name: SimpleAmqpClient
 Description: C++ wrapper of rabbitmq-c AMQP client library
-Version: @SAC_APIVERSION@
+Version: @PROJECT_VERSION@
 Requires: @requires_public@
 Requires.private: @requires_private@
 Libs: -L${libdir} -l@SIMPLEAMQPCLIENT_LIB@ @libs_public@
