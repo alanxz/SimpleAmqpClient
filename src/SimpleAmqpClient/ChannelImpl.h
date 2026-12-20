@@ -49,7 +49,7 @@
 
 namespace AmqpClient {
 
-class Channel::ChannelImpl : boost::noncopyable {
+class SIMPLEAMQPCLIENT_NO_EXPORT Channel::ChannelImpl : boost::noncopyable {
  public:
   ChannelImpl();
   virtual ~ChannelImpl();

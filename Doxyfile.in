@@ -243,7 +243,13 @@ EXPAND_ONLY_PREDEF     = NO
 SEARCH_INCLUDES        = YES
 INCLUDE_PATH           = "@CMAKE_CURRENT_SOURCE_DIR@/src" "@CMAKE_CURRENT_BINARY_DIR@/include"
 INCLUDE_FILE_PATTERNS  =
-PREDEFINED             = GENERATING_DOCUMENTATION
+PREDEFINED             = GENERATING_DOCUMENTATION \
+                         SimpleAmqpClient_STATIC \
+                         SIMPLEAMQPCLIENT_EXPORT= \
+                         SIMPLEAMQPCLIENT_NO_EXPORT= \
+                         SIMPLEAMQPCLIENT_DEPRECATED= \
+                         SIMPLEAMQPCLIENT_DEPRECATED_EXPORT= \
+                         SIMPLEAMQPCLIENT_DEPRECATED_NO_EXPORT=
 EXPAND_AS_DEFINED      =
 SKIP_FUNCTION_MACROS   = YES
 #---------------------------------------------------------------------------
