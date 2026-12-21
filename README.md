@@ -30,16 +30,17 @@ In a sibling directory to where you extracted the source code:
 
     mkdir simpleamqpclient-build
     cd simpleamqpclient-build
-    cmake ..
+    cmake -DCMAKE_BUILD_TYPE=Release ..
 
 Then use your the appropriate build utility to build the library (make, msbuild)
 
 Interesting targets
 +  test - will build and run the tests
 +  install - will install the library and headers to whatever `CMAKE_INSTALL_PREFIX` is defined to
-+  doc - will generate API documentation if you have doxygen setup
++  docs - will generate API documentation (requires `-DBUILD_API_DOCS=ON` and Doxygen/Graphviz; not part of `ALL`, build explicitly with e.g. `cmake --build . --target docs` or `make docs`)
 
 Notes:
++ For single-config generators (Make, Ninja), pass `-DCMAKE_BUILD_TYPE=Release` (or `Debug`, `RelWithDebInfo`, etc.), as `CMakeLists.txt` intentionally does not force a default build type.
 + The test google-test based test suite can be enabled by passing `-DENABLE_TESTING=ON` to
   cmake
 
