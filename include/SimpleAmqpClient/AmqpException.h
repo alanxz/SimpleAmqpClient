@@ -32,7 +32,7 @@
 #include <stdexcept>
 #include <string>
 
-#include "Util.h"
+#include "SimpleAmqpClient/Util.h"
 
 #ifdef _MSC_VER
 #pragma warning(push)

@@ -36,7 +36,7 @@
 #include <cstring>
 #include <string>
 
-#include "SimpleAmqpClient/TableImpl.h"
+#include "TableImpl.h"
 
 namespace AmqpClient {
 

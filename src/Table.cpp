@@ -36,7 +36,7 @@
 #include <limits>
 #include <stdexcept>
 
-#include "SimpleAmqpClient/TableImpl.h"
+#include "TableImpl.h"
 
 namespace AmqpClient {
 TableValue::TableValue()
