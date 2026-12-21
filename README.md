@@ -47,6 +47,25 @@ Notes:
 + `SIMPLEAMQPCLIENT_BUILD_DOCS` enables the `docs` Doxygen target (defaults to `OFF`).
 + `SIMPLEAMQPCLIENT_INSTALL` generates install rules (defaults to `ON` in top-level builds, `OFF` when added as a subproject).
 
+### Using CMake Presets
+
+Preset configurations are provided in `CMakePresets.json` (customize locally via `CMakeUserPresets.json`, which is git-ignored):
+
+```sh
+cmake --list-presets
+cmake --preset dev-release
+cmake --build --preset dev-release
+ctest --preset dev-release
+```
+
+Or run configure, build, and test in one step with a workflow preset:
+
+```sh
+cmake --workflow --preset dev-release
+```
+
+On Linux/macOS, use `dev-debug`, `dev-release`, `dev-static`, or `dev-asan`; on Windows, use `dev-windows-debug`, `dev-windows-release`, or `dev-windows-static`.
+
 ### Build procedure for Windows
 
 Boost libraries are needed, so you can install them using nuget:

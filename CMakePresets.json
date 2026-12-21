@@ -1,0 +1,343 @@
+{
+  "version": 6,
+  "cmakeMinimumRequired": {
+    "major": 3,
+    "minor": 25,
+    "patch": 0
+  },
+  "configurePresets": [
+    {
+      "name": "base",
+      "hidden": true,
+      "generator": "Ninja",
+      "binaryDir": "${sourceDir}/build/${presetName}",
+      "installDir": "${sourceDir}/install/${presetName}",
+      "cacheVariables": {
+        "BUILD_TESTING": "ON",
+        "CMAKE_VERIFY_INTERFACE_HEADER_SETS": "ON",
+        "CMAKE_EXPORT_COMPILE_COMMANDS": "ON"
+      }
+    },
+    {
+      "name": "warnings-unix",
+      "hidden": true,
+      "condition": {
+        "type": "inList",
+        "string": "${hostSystemName}",
+        "list": ["Linux", "Darwin"]
+      },
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS_INIT": "-Wall -Wextra"
+      }
+    },
+    {
+      "name": "warnings-msvc",
+      "hidden": true,
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      },
+      "cacheVariables": {
+        "CMAKE_CXX_FLAGS_INIT": "/W4"
+      }
+    },
+    {
+      "name": "dev-debug",
+      "displayName": "Dev Debug (shared)",
+      "inherits": ["base", "warnings-unix"],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_SHARED_LIBS": "ON"
+      }
+    },
+    {
+      "name": "dev-release",
+      "displayName": "Dev Release (shared)",
+      "inherits": ["base", "warnings-unix"],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "ON"
+      }
+    },
+    {
+      "name": "dev-static",
+      "displayName": "Dev Release (static)",
+      "inherits": ["base", "warnings-unix"],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "OFF"
+      }
+    },
+    {
+      "name": "dev-asan",
+      "displayName": "Dev Debug ASan/UBSan (shared)",
+      "inherits": ["base", "warnings-unix"],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_SHARED_LIBS": "ON",
+        "CMAKE_CXX_FLAGS_INIT": "-Wall -Wextra -fsanitize=address,undefined -fno-omit-frame-pointer"
+      }
+    },
+    {
+      "name": "dev-windows-debug",
+      "displayName": "Dev Windows Debug (shared)",
+      "inherits": ["base", "warnings-msvc"],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Debug",
+        "BUILD_SHARED_LIBS": "ON"
+      }
+    },
+    {
+      "name": "dev-windows-release",
+      "displayName": "Dev Windows Release (shared)",
+      "inherits": ["base", "warnings-msvc"],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "ON"
+      }
+    },
+    {
+      "name": "dev-windows-static",
+      "displayName": "Dev Windows Release (static)",
+      "inherits": ["base", "warnings-msvc"],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "OFF"
+      }
+    },
+    {
+      "name": "ci-unix-shared",
+      "displayName": "CI Unix Release (shared)",
+      "inherits": ["base", "warnings-unix"],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "ON"
+      }
+    },
+    {
+      "name": "ci-unix-static",
+      "displayName": "CI Unix Release (static)",
+      "inherits": ["base", "warnings-unix"],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "OFF"
+      }
+    },
+    {
+      "name": "ci-windows-shared",
+      "displayName": "CI Windows Release (shared)",
+      "inherits": ["base", "warnings-msvc"],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "ON"
+      }
+    },
+    {
+      "name": "ci-windows-static",
+      "displayName": "CI Windows Release (static)",
+      "inherits": ["base", "warnings-msvc"],
+      "cacheVariables": {
+        "CMAKE_BUILD_TYPE": "Release",
+        "BUILD_SHARED_LIBS": "OFF"
+      }
+    }
+  ],
+  "buildPresets": [
+    {
+      "name": "base-build-unix",
+      "hidden": true,
+      "condition": {
+        "type": "inList",
+        "string": "${hostSystemName}",
+        "list": ["Linux", "Darwin"]
+      }
+    },
+    {
+      "name": "base-build-windows",
+      "hidden": true,
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    },
+    {
+      "name": "dev-debug",
+      "inherits": "base-build-unix",
+      "configurePreset": "dev-debug"
+    },
+    {
+      "name": "dev-release",
+      "inherits": "base-build-unix",
+      "configurePreset": "dev-release"
+    },
+    {
+      "name": "dev-static",
+      "inherits": "base-build-unix",
+      "configurePreset": "dev-static"
+    },
+    {
+      "name": "dev-asan",
+      "inherits": "base-build-unix",
+      "configurePreset": "dev-asan"
+    },
+    {
+      "name": "dev-windows-debug",
+      "inherits": "base-build-windows",
+      "configurePreset": "dev-windows-debug"
+    },
+    {
+      "name": "dev-windows-release",
+      "inherits": "base-build-windows",
+      "configurePreset": "dev-windows-release"
+    },
+    {
+      "name": "dev-windows-static",
+      "inherits": "base-build-windows",
+      "configurePreset": "dev-windows-static"
+    },
+    {
+      "name": "ci-unix-shared",
+      "inherits": "base-build-unix",
+      "configurePreset": "ci-unix-shared"
+    },
+    {
+      "name": "ci-unix-static",
+      "inherits": "base-build-unix",
+      "configurePreset": "ci-unix-static"
+    },
+    {
+      "name": "ci-windows-shared",
+      "inherits": "base-build-windows",
+      "configurePreset": "ci-windows-shared"
+    },
+    {
+      "name": "ci-windows-static",
+      "inherits": "base-build-windows",
+      "configurePreset": "ci-windows-static"
+    }
+  ],
+  "testPresets": [
+    {
+      "name": "base-test",
+      "hidden": true,
+      "output": {
+        "outputOnFailure": true
+      }
+    },
+    {
+      "name": "base-test-unix",
+      "hidden": true,
+      "inherits": "base-test",
+      "condition": {
+        "type": "inList",
+        "string": "${hostSystemName}",
+        "list": ["Linux", "Darwin"]
+      }
+    },
+    {
+      "name": "base-test-windows",
+      "hidden": true,
+      "inherits": "base-test",
+      "condition": {
+        "type": "equals",
+        "lhs": "${hostSystemName}",
+        "rhs": "Windows"
+      }
+    },
+    {
+      "name": "dev-debug",
+      "inherits": "base-test-unix",
+      "configurePreset": "dev-debug"
+    },
+    {
+      "name": "dev-release",
+      "inherits": "base-test-unix",
+      "configurePreset": "dev-release"
+    },
+    {
+      "name": "dev-static",
+      "inherits": "base-test-unix",
+      "configurePreset": "dev-static"
+    },
+    {
+      "name": "dev-asan",
+      "inherits": "base-test-unix",
+      "configurePreset": "dev-asan"
+    },
+    {
+      "name": "dev-windows-debug",
+      "inherits": "base-test-windows",
+      "configurePreset": "dev-windows-debug"
+    },
+    {
+      "name": "dev-windows-release",
+      "inherits": "base-test-windows",
+      "configurePreset": "dev-windows-release"
+    },
+    {
+      "name": "dev-windows-static",
+      "inherits": "base-test-windows",
+      "configurePreset": "dev-windows-static"
+    },
+    {
+      "name": "ci-unix-shared",
+      "inherits": "base-test-unix",
+      "configurePreset": "ci-unix-shared"
+    },
+    {
+      "name": "ci-unix-static",
+      "inherits": "base-test-unix",
+      "configurePreset": "ci-unix-static"
+    },
+    {
+      "name": "ci-windows-shared",
+      "inherits": "base-test-windows",
+      "configurePreset": "ci-windows-shared"
+    },
+    {
+      "name": "ci-windows-static",
+      "inherits": "base-test-windows",
+      "configurePreset": "ci-windows-static"
+    }
+  ],
+  "workflowPresets": [
+    {
+      "name": "dev-debug",
+      "displayName": "Dev Debug (configure, build, test)",
+      "steps": [
+        { "type": "configure", "name": "dev-debug" },
+        { "type": "build", "name": "dev-debug" },
+        { "type": "test", "name": "dev-debug" }
+      ]
+    },
+    {
+      "name": "dev-release",
+      "displayName": "Dev Release (configure, build, test)",
+      "steps": [
+        { "type": "configure", "name": "dev-release" },
+        { "type": "build", "name": "dev-release" },
+        { "type": "test", "name": "dev-release" }
+      ]
+    },
+    {
+      "name": "ci-unix-shared",
+      "displayName": "CI Unix Shared (configure, build, test)",
+      "steps": [
+        { "type": "configure", "name": "ci-unix-shared" },
+        { "type": "build", "name": "ci-unix-shared" },
+        { "type": "test", "name": "ci-unix-shared" }
+      ]
+    },
+    {
+      "name": "ci-unix-static",
+      "displayName": "CI Unix Static (configure, build, test)",
+      "steps": [
+        { "type": "configure", "name": "ci-unix-static" },
+        { "type": "build", "name": "ci-unix-static" },
+        { "type": "test", "name": "ci-unix-static" }
+      ]
+    }
+  ]
+}
