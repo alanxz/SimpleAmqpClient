@@ -137,6 +137,7 @@ amqp_basic_properties_t CreateAmqpProperties(const BasicMessage &mes,
 const std::string Channel::EXCHANGE_TYPE_DIRECT("direct");
 const std::string Channel::EXCHANGE_TYPE_FANOUT("fanout");
 const std::string Channel::EXCHANGE_TYPE_TOPIC("topic");
+const int Channel::OpenOpts::HEARTBEAT_DISABLED;
 
 Channel::OpenOpts Channel::OpenOpts::FromUri(const std::string &uri) {
   amqp_connection_info info;
@@ -178,7 +179,7 @@ bool Channel::OpenOpts::TLSParams::operator==(const TLSParams &o) const {
 
 bool Channel::OpenOpts::operator==(const OpenOpts &o) const {
   return host == o.host && vhost == o.vhost && port == o.port &&
-         frame_max == o.frame_max && heartbeat == o.heartbeat &&
+         frame_max == o.frame_max && heartbeat_sec == o.heartbeat_sec &&
          auth == o.auth && tls_params == o.tls_params;
 }
 
@@ -212,6 +213,15 @@ Channel::ptr_t Channel::Open(const OpenOpts &opts) {
     throw AmqpResponseLibraryException::CreateException(
         reply, "opts.frame_max must be at least 4096");
   }
+  if (opts.heartbeat_sec < 0 ||
+      opts.heartbeat_sec > std::numeric_limits<boost::uint16_t>::max()) {
+    amqp_rpc_reply_t reply;
+    memset(&reply, 0, sizeof(reply));
+    reply.reply_type = AMQP_RESPONSE_LIBRARY_EXCEPTION;
+    reply.library_error = AMQP_STATUS_INVALID_PARAMETER;
+    throw AmqpResponseLibraryException::CreateException(
+        reply, "opts.heartbeat_sec must be between 0 and 65535");
+  }
   if (!opts.tls_params.is_initialized()) {
     switch (opts.auth.which()) {
       case 0: {
@@ -219,14 +229,14 @@ Channel::ptr_t Channel::Open(const OpenOpts &opts) {
             boost::get<OpenOpts::BasicAuth>(opts.auth);
         return boost::make_shared<Channel>(
             OpenChannel(opts.host, opts.port, auth.username, auth.password,
-                        opts.vhost, opts.frame_max, opts.heartbeat, false));
+                        opts.vhost, opts.frame_max, opts.heartbeat_sec, false));
       }
       case 1: {
         const OpenOpts::ExternalSaslAuth &auth =
             boost::get<OpenOpts::ExternalSaslAuth>(opts.auth);
         return boost::make_shared<Channel>(
             OpenChannel(opts.host, opts.port, auth.identity, "", opts.vhost,
-                        opts.frame_max, opts.heartbeat, true));
+                        opts.frame_max, opts.heartbeat_sec, true));
       }
       default:
         throw std::logic_error("Unhandled auth type");
@@ -238,14 +248,14 @@ Channel::ptr_t Channel::Open(const OpenOpts &opts) {
           boost::get<OpenOpts::BasicAuth>(opts.auth);
       return boost::make_shared<Channel>(OpenSecureChannel(
           opts.host, opts.port, auth.username, auth.password, opts.vhost,
-          opts.frame_max, opts.heartbeat, opts.tls_params.get(), false));
+          opts.frame_max, opts.heartbeat_sec, opts.tls_params.get(), false));
     }
     case 1: {
       const OpenOpts::ExternalSaslAuth &auth =
           boost::get<OpenOpts::ExternalSaslAuth>(opts.auth);
       return boost::make_shared<Channel>(OpenSecureChannel(
           opts.host, opts.port, auth.identity, "", opts.vhost, opts.frame_max,
-          opts.heartbeat, opts.tls_params.get(), true));
+          opts.heartbeat_sec, opts.tls_params.get(), true));
     }
     default:
       throw std::logic_error("Unhandled auth type");
@@ -390,7 +400,7 @@ Channel::ChannelImpl *Channel::OpenChannel(const std::string &host, int port,
                                            const std::string &username,
                                            const std::string &password,
                                            const std::string &vhost,
-                                           int frame_max, int heartbeat,
+                                           int frame_max, int heartbeat_sec,
                                            bool sasl_external) {
   ChannelImpl *impl = new ChannelImpl;
   impl->m_connection = amqp_new_connection();
@@ -404,7 +414,7 @@ Channel::ChannelImpl *Channel::OpenChannel(const std::string &host, int port,
     int sock = amqp_socket_open(socket, host.c_str(), port);
     impl->CheckForError(sock);
 
-    impl->DoLogin(username, password, vhost, frame_max, heartbeat,
+    impl->DoLogin(username, password, vhost, frame_max, heartbeat_sec,
                   sasl_external);
   } catch (...) {
     amqp_destroy_connection(impl->m_connection);
@@ -420,7 +430,8 @@ Channel::ChannelImpl *Channel::OpenChannel(const std::string &host, int port,
 Channel::ChannelImpl *Channel::OpenSecureChannel(
     const std::string &host, int port, const std::string &username,
     const std::string &password, const std::string &vhost, int frame_max,
-    int heartbeat, const OpenOpts::TLSParams &tls_params, bool sasl_external) {
+    int heartbeat_sec, const OpenOpts::TLSParams &tls_params,
+    bool sasl_external) {
   Channel::ChannelImpl *impl = new ChannelImpl;
   impl->m_connection = amqp_new_connection();
   if (NULL == impl->m_connection) {
@@ -465,7 +476,7 @@ Channel::ChannelImpl *Channel::OpenSecureChannel(
           status, "Error setting client certificate for socket");
     }
 
-    impl->DoLogin(username, password, vhost, frame_max, heartbeat,
+    impl->DoLogin(username, password, vhost, frame_max, heartbeat_sec,
                   sasl_external);
   } catch (...) {
     amqp_destroy_connection(impl->m_connection);
@@ -488,7 +499,9 @@ Channel::ChannelImpl *Channel::OpenSecureChannel(
 Channel::Channel(ChannelImpl *impl) : m_impl(impl) {}
 
 Channel::~Channel() {
-  amqp_connection_close(m_impl->m_connection, AMQP_REPLY_SUCCESS);
+  if (m_impl->IsConnected()) {
+    amqp_connection_close(m_impl->m_connection, AMQP_REPLY_SUCCESS);
+  }
   amqp_destroy_connection(m_impl->m_connection);
 }
 
@@ -499,6 +512,7 @@ int Channel::GetSocketFD() const {
 bool Channel::CheckExchangeExists(boost::string_ref exchange_name) {
   const boost::array<boost::uint32_t, 1> DECLARE_OK = {
       {AMQP_EXCHANGE_DECLARE_OK_METHOD}};
+  m_impl->CheckIsConnected();
 
   amqp_exchange_declare_t declare = {};
   declare.exchange = StringRefToBytes(exchange_name);
@@ -623,6 +637,7 @@ void Channel::UnbindExchange(const std::string &destination,
 bool Channel::CheckQueueExists(boost::string_ref queue_name) {
   const boost::array<boost::uint32_t, 1> DECLARE_OK = {
       {AMQP_QUEUE_DECLARE_OK_METHOD}};
+  m_impl->CheckIsConnected();
 
   amqp_queue_declare_t declare = {};
   declare.queue = StringRefToBytes(queue_name);

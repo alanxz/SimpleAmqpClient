@@ -104,6 +104,9 @@ class SIMPLEAMQPCLIENT_EXPORT Channel : boost::noncopyable {
       bool operator==(const TLSParams &) const;
     };
 
+    /// Value for \ref heartbeat_sec that disables AMQP heartbeats.
+    static const int HEARTBEAT_DISABLED = 0;
+
     std::string host;   ///< Broker hostname. Required.
     std::string vhost;  ///< Virtualhost on the broker. Default '/', required.
     int port;           ///< Port to connect to, default is 5672.
@@ -111,7 +114,27 @@ class SIMPLEAMQPCLIENT_EXPORT Channel : boost::noncopyable {
     /// AMQP minimum); smaller values, including 0, cause Open() to throw
     /// AmqpResponseLibraryException.
     int frame_max;
-    int heartbeat;  ///< Heartbeat timer in seconds. Default 0s.
+    /**
+     * Requested AMQP heartbeat interval in seconds.
+     *
+     * Defaults to \ref HEARTBEAT_DISABLED (0), which disables heartbeats. Valid
+     * values are in the range `[0, 65535]`; values outside this range cause
+     * Open() to throw AmqpResponseLibraryException. If the broker proposes a
+     * smaller non-zero heartbeat interval during connection tuning, the
+     * broker's value takes precedence.
+     *
+     * @warning SimpleAmqpClient relies on rabbitmq-c's partial heartbeat
+     * support and does not run a background thread to service heartbeats.
+     * Heartbeats are only sent and checked while inside a blocking library call
+     * (such as BasicConsumeMessage(), BasicPublish(), or RPC methods). Leaving
+     * a Channel idle between calls (for example, publisher-only connections or
+     * lengthy message processing) for longer than the negotiated interval will
+     * cause the broker to drop the connection. When rabbitmq-c detects a missed
+     * heartbeat from the broker, the connection is closed and
+     * HeartbeatTimeoutException is thrown; subsequent calls on the Channel
+     * throw ConnectionClosedException.
+     */
+    int heartbeat_sec;
     /// One of BasicAuth or ExternalSaslAuth is required.
     boost::variant<BasicAuth, ExternalSaslAuth> auth;
     /// Connect using TLS/SSL when set, otherwise use an unencrypted channel.
@@ -132,7 +155,11 @@ class SIMPLEAMQPCLIENT_EXPORT Channel : boost::noncopyable {
      */
     static OpenOpts FromUri(const std::string &uri);
 
-    OpenOpts() : vhost("/"), port(5672), frame_max(131072), heartbeat(0) {}
+    OpenOpts()
+        : vhost("/"),
+          port(5672),
+          frame_max(131072),
+          heartbeat_sec(HEARTBEAT_DISABLED) {}
     bool operator==(const OpenOpts &) const;
   };
 
@@ -1019,12 +1046,15 @@ class SIMPLEAMQPCLIENT_EXPORT Channel : boost::noncopyable {
                                   const std::string &username,
                                   const std::string &password,
                                   const std::string &vhost, int frame_max,
-                                  int heartbeat, bool sasl_external);
+                                  int heartbeat_sec, bool sasl_external);
 
-  static ChannelImpl *OpenSecureChannel(
-      const std::string &host, int port, const std::string &username,
-      const std::string &password, const std::string &vhost, int frame_max,
-      int heartbeat, const OpenOpts::TLSParams &tls_params, bool sasl_external);
+  static ChannelImpl *OpenSecureChannel(const std::string &host, int port,
+                                        const std::string &username,
+                                        const std::string &password,
+                                        const std::string &vhost, int frame_max,
+                                        int heartbeat_sec,
+                                        const OpenOpts::TLSParams &tls_params,
+                                        bool sasl_external);
 
   /// PIMPL idiom
   boost::scoped_ptr<ChannelImpl> m_impl;

@@ -60,7 +60,7 @@ class SIMPLEAMQPCLIENT_NO_EXPORT Channel::ChannelImpl : boost::noncopyable {
   typedef channel_map_t::iterator channel_map_iterator_t;
 
   void DoLogin(const std::string &username, const std::string &password,
-               const std::string &vhost, int frame_max, int heartbeat,
+               const std::string &vhost, int frame_max, int heartbeat_sec,
                bool sasl_external = false);
   amqp_channel_t GetChannel();
   void ReturnChannel(amqp_channel_t channel);
@@ -331,6 +331,7 @@ class SIMPLEAMQPCLIENT_NO_EXPORT Channel::ChannelImpl : boost::noncopyable {
 
   void MaybeReleaseBuffersOnChannel(amqp_channel_t channel);
   void CheckIsConnected();
+  bool IsConnected() const { return m_is_connected; }
   void SetIsConnected(bool state) { m_is_connected = state; }
 
   // The RabbitMQ broker changed the way that basic.qos worked as of v3.3.0.

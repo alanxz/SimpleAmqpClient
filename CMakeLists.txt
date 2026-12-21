@@ -155,6 +155,7 @@ target_sources(SimpleAmqpClient
     src/ChannelImpl.cpp
     src/ChannelImpl.h
     src/Envelope.cpp
+    src/HeartbeatTimeoutException.cpp
     src/MessageReturnedException.cpp
     src/Table.cpp
     src/TableImpl.cpp
@@ -175,6 +176,7 @@ target_sources(SimpleAmqpClient
       include/SimpleAmqpClient/ConsumerCancelledException.h
       include/SimpleAmqpClient/ConsumerTagNotFoundException.h
       include/SimpleAmqpClient/Envelope.h
+      include/SimpleAmqpClient/HeartbeatTimeoutException.h
       include/SimpleAmqpClient/MessageRejectedException.h
       include/SimpleAmqpClient/MessageReturnedException.h
       include/SimpleAmqpClient/SimpleAmqpClient.h

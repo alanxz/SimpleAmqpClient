@@ -47,6 +47,7 @@
 #include "SimpleAmqpClient/AmqpResponseLibraryException.h"
 #include "SimpleAmqpClient/ConnectionClosedException.h"
 #include "SimpleAmqpClient/ConsumerTagNotFoundException.h"
+#include "SimpleAmqpClient/HeartbeatTimeoutException.h"
 #include "TableImpl.h"
 #define BOOST_BIND_GLOBAL_PLACEHOLDERS
 #include <string.h>
@@ -120,7 +121,7 @@ Channel::ChannelImpl::~ChannelImpl() {}
 void Channel::ChannelImpl::DoLogin(const std::string &username,
                                    const std::string &password,
                                    const std::string &vhost, int frame_max,
-                                   int heartbeat, bool sasl_external) {
+                                   int heartbeat_sec, bool sasl_external) {
   amqp_table_entry_t capabilties[1];
   amqp_table_entry_t capability_entry;
   amqp_table_t client_properties;
@@ -140,14 +141,15 @@ void Channel::ChannelImpl::DoLogin(const std::string &username,
 
   if (sasl_external) {
     CheckRpcReply(0, amqp_login_with_properties(
-                         m_connection, vhost.c_str(), 0, frame_max, heartbeat,
-                         &client_properties, AMQP_SASL_METHOD_EXTERNAL,
-                         username.c_str()));
+                         m_connection, vhost.c_str(), 0, frame_max,
+                         heartbeat_sec, &client_properties,
+                         AMQP_SASL_METHOD_EXTERNAL, username.c_str()));
   } else {
-    CheckRpcReply(0, amqp_login_with_properties(
-                         m_connection, vhost.c_str(), 0, frame_max, heartbeat,
-                         &client_properties, AMQP_SASL_METHOD_PLAIN,
-                         username.c_str(), password.c_str()));
+    CheckRpcReply(
+        0, amqp_login_with_properties(m_connection, vhost.c_str(), 0, frame_max,
+                                      heartbeat_sec, &client_properties,
+                                      AMQP_SASL_METHOD_PLAIN, username.c_str(),
+                                      password.c_str()));
   }
 
   m_brokerVersion = ComputeBrokerVersion(m_connection);
@@ -244,6 +246,10 @@ void Channel::ChannelImpl::CheckRpcReply(amqp_channel_t channel,
 
     case AMQP_RESPONSE_LIBRARY_EXCEPTION:
       // If we're getting this likely is the socket is already closed
+      if (AMQP_STATUS_HEARTBEAT_TIMEOUT == reply.library_error) {
+        SetIsConnected(false);
+        throw HeartbeatTimeoutException::CreateException();
+      }
       throw AmqpResponseLibraryException::CreateException(reply, "");
       break;
 
@@ -263,6 +269,10 @@ void Channel::ChannelImpl::CheckRpcReply(amqp_channel_t channel,
 
 void Channel::ChannelImpl::CheckForError(int ret) {
   if (ret < 0) {
+    if (AMQP_STATUS_HEARTBEAT_TIMEOUT == ret) {
+      SetIsConnected(false);
+      throw HeartbeatTimeoutException::CreateException();
+    }
     throw AmqpLibraryException::CreateException(ret);
   }
 }
