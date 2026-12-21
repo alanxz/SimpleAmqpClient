@@ -36,10 +36,10 @@ configure_file(
   @ONLY
 )
 
-find_package(Boost 1.47.0 REQUIRED COMPONENTS chrono)
+find_package(Boost 1.56.0 REQUIRED COMPONENTS chrono)
 set(_sac_boost_private_libs Boost::chrono)
 if (Boost_VERSION VERSION_LESS 1.69)
-  find_package(Boost 1.47.0 REQUIRED COMPONENTS system)
+  find_package(Boost 1.56.0 REQUIRED COMPONENTS system)
   list(APPEND _sac_boost_private_libs Boost::system)
 endif ()
 
