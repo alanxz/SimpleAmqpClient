@@ -28,9 +28,11 @@ jobs:
           - os: ubuntu-latest
             c_compiler: gcc
             cpp_compiler: g++
+            cxx_flags: -Wall -Wextra
           - os: ubuntu-latest
             c_compiler: clang
             cpp_compiler: clang++
+            cxx_flags: -Wall -Wextra
         exclude:
           - os: ubuntu-latest
             c_compiler: cl
@@ -73,6 +75,7 @@ jobs:
         cmake -B ${{ steps.strings.outputs.build-output-dir }}
         -DCMAKE_CXX_COMPILER=${{ matrix.cpp_compiler }}
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
+        -DCMAKE_CXX_FLAGS="${{ matrix.cxx_flags }}"
         -DENABLE_TESTING=ON
         -S ${{ github.workspace }}
 
