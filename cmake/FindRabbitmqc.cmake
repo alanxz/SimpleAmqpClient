@@ -29,8 +29,7 @@ if (Rabbitmqc_FOUND)
   set(Rabbitmqc_INCLUDE_DIRS "${Rabbitmqc_INCLUDE_DIR}")
   set(Rabbitmqc_LIBRARIES "${Rabbitmqc_LIBRARY}")
 
-  if (EXISTS "${Rabbitmqc_INCLUDE_DIR}/amqp_ssl_socket.h"
-      OR EXISTS "${Rabbitmqc_INCLUDE_DIR}/rabbitmq-c/ssl_socket.h")
+  if (EXISTS "${Rabbitmqc_INCLUDE_DIR}/amqp_ssl_socket.h")
     set(Rabbitmqc_SSL_ENABLED ON)
   else ()
     set(Rabbitmqc_SSL_ENABLED OFF)
