@@ -96,16 +96,16 @@ WARN_LOGFILE           =
 #---------------------------------------------------------------------------
 # configuration options related to the input files
 #---------------------------------------------------------------------------
-INPUT                  = "@CMAKE_CURRENT_SOURCE_DIR@/src/SimpleAmqpClient"
+INPUT                  = "@CMAKE_CURRENT_SOURCE_DIR@/include/SimpleAmqpClient"
 INPUT                 += "@CMAKE_CURRENT_BINARY_DIR@/include/SimpleAmqpClient/Version.h"
 INPUT                 += "@CMAKE_CURRENT_SOURCE_DIR@/README.md"
-USE_MDFILE_AS_MAINPAGE = README.md
+USE_MDFILE_AS_MAINPAGE = "@CMAKE_CURRENT_SOURCE_DIR@/README.md"
 INPUT_ENCODING         = UTF-8
 FILE_PATTERNS          = *.h
 RECURSIVE              = YES
 EXCLUDE                =
 EXCLUDE_SYMLINKS       = NO
-EXCLUDE_PATTERNS       = *Impl.h Bytes.h
+EXCLUDE_PATTERNS       =
 EXCLUDE_SYMBOLS        =
 #EXAMPLE_PATH           = "@CMAKE_CURRENT_SOURCE_DIR@/examples"
 EXAMPLE_PATTERNS       =
@@ -241,7 +241,7 @@ ENABLE_PREPROCESSING   = YES
 MACRO_EXPANSION        = YES
 EXPAND_ONLY_PREDEF     = NO
 SEARCH_INCLUDES        = YES
-INCLUDE_PATH           = "@CMAKE_CURRENT_SOURCE_DIR@/src" "@CMAKE_CURRENT_BINARY_DIR@/include"
+INCLUDE_PATH           = "@CMAKE_CURRENT_SOURCE_DIR@/include" "@CMAKE_CURRENT_BINARY_DIR@/include"
 INCLUDE_FILE_PATTERNS  =
 PREDEFINED             = GENERATING_DOCUMENTATION \
                          SimpleAmqpClient_STATIC \

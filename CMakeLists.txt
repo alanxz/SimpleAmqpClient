@@ -135,65 +135,62 @@ endif()
 
 option(ENABLE_SSL_SUPPORT "Enable SSL support." ${Rabbitmqc_SSL_ENABLED})
 
-set(SAC_LIB_SRCS
-    src/SimpleAmqpClient/SimpleAmqpClient.h
-
-    src/SimpleAmqpClient/AmqpException.h
-    src/AmqpException.cpp
-
-    src/SimpleAmqpClient/Bytes.h
-
-    src/SimpleAmqpClient/Channel.h
-    src/Channel.cpp
-
-    src/SimpleAmqpClient/ChannelImpl.h
-    src/ChannelImpl.cpp
-
-    src/SimpleAmqpClient/BasicMessage.h
-    src/BasicMessage.cpp
-
-    src/SimpleAmqpClient/Util.h
-
-    src/SimpleAmqpClient/AmqpLibraryException.h
-    src/AmqpLibraryException.cpp
-
-    src/SimpleAmqpClient/AmqpResponseLibraryException.h
-    src/AmqpResponseLibraryException.cpp
-
-    src/SimpleAmqpClient/BadUriException.h
-    src/SimpleAmqpClient/ConnectionClosedException.h
-    src/SimpleAmqpClient/ConsumerCancelledException.h
-    src/SimpleAmqpClient/ConsumerTagNotFoundException.h
-    src/SimpleAmqpClient/MessageRejectedException.h
-
-    src/SimpleAmqpClient/Envelope.h
-    src/Envelope.cpp
-
-    src/SimpleAmqpClient/MessageReturnedException.h
-    src/MessageReturnedException.cpp
-
-    src/SimpleAmqpClient/Table.h
-    src/Table.cpp
-
-    src/SimpleAmqpClient/TableImpl.h
-    src/TableImpl.cpp
-
-    ${_sac_version_header}
-    )
-
-
 add_library(SimpleAmqpClient)
 add_library(SimpleAmqpClient::SimpleAmqpClient ALIAS SimpleAmqpClient)
 
-target_sources(SimpleAmqpClient PRIVATE ${SAC_LIB_SRCS})
+include(GenerateExportHeader)
+set(_sac_export_header "${CMAKE_CURRENT_BINARY_DIR}/include/SimpleAmqpClient/Export.h")
+generate_export_header(SimpleAmqpClient
+  BASE_NAME SIMPLEAMQPCLIENT
+  EXPORT_FILE_NAME "${_sac_export_header}"
+  STATIC_DEFINE SimpleAmqpClient_STATIC
+)
+
+target_sources(SimpleAmqpClient
+  PRIVATE
+    src/AmqpException.cpp
+    src/AmqpLibraryException.cpp
+    src/AmqpResponseLibraryException.cpp
+    src/BasicMessage.cpp
+    src/Bytes.h
+    src/Channel.cpp
+    src/ChannelImpl.cpp
+    src/ChannelImpl.h
+    src/Envelope.cpp
+    src/MessageReturnedException.cpp
+    src/Table.cpp
+    src/TableImpl.cpp
+    src/TableImpl.h
+  PUBLIC
+    FILE_SET HEADERS
+    BASE_DIRS
+      "${CMAKE_CURRENT_SOURCE_DIR}/include"
+      "${CMAKE_CURRENT_BINARY_DIR}/include"
+    FILES
+      include/SimpleAmqpClient/AmqpException.h
+      include/SimpleAmqpClient/AmqpLibraryException.h
+      include/SimpleAmqpClient/AmqpResponseLibraryException.h
+      include/SimpleAmqpClient/BadUriException.h
+      include/SimpleAmqpClient/BasicMessage.h
+      include/SimpleAmqpClient/Channel.h
+      include/SimpleAmqpClient/ConnectionClosedException.h
+      include/SimpleAmqpClient/ConsumerCancelledException.h
+      include/SimpleAmqpClient/ConsumerTagNotFoundException.h
+      include/SimpleAmqpClient/Envelope.h
+      include/SimpleAmqpClient/MessageRejectedException.h
+      include/SimpleAmqpClient/MessageReturnedException.h
+      include/SimpleAmqpClient/SimpleAmqpClient.h
+      include/SimpleAmqpClient/Table.h
+      include/SimpleAmqpClient/Util.h
+      "${_sac_export_header}"
+      "${_sac_version_header}"
+)
 
 target_compile_features(SimpleAmqpClient PUBLIC cxx_std_11)
 
 target_include_directories(SimpleAmqpClient
-  PUBLIC
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/src>
-    $<BUILD_INTERFACE:${CMAKE_CURRENT_BINARY_DIR}/include>
-    $<INSTALL_INTERFACE:${CMAKE_INSTALL_INCLUDEDIR}>
+  PRIVATE
+    "${CMAKE_CURRENT_SOURCE_DIR}/src"
 )
 
 target_compile_definitions(SimpleAmqpClient
@@ -243,15 +240,6 @@ if (BUILD_SHARED_LIBS)
     VISIBILITY_INLINES_HIDDEN ON
   )
 endif ()
-
-include(GenerateExportHeader)
-set(_sac_export_header "${CMAKE_CURRENT_BINARY_DIR}/include/SimpleAmqpClient/Export.h")
-generate_export_header(SimpleAmqpClient
-  BASE_NAME SIMPLEAMQPCLIENT
-  EXPORT_FILE_NAME "${_sac_export_header}"
-  STATIC_DEFINE SimpleAmqpClient_STATIC
-)
-target_sources(SimpleAmqpClient PRIVATE "${_sac_export_header}")
 
 # Some smoke tests:
 
@@ -305,28 +293,9 @@ if (SIMPLEAMQPCLIENT_INSTALL AND NOT CMAKE_SKIP_INSTALL_RULES)
     ARCHIVE
       DESTINATION "${CMAKE_INSTALL_LIBDIR}"
       COMPONENT SimpleAmqpClient_Development
-  )
-
-  install(FILES
-    src/SimpleAmqpClient/AmqpException.h
-    src/SimpleAmqpClient/AmqpLibraryException.h
-    src/SimpleAmqpClient/AmqpResponseLibraryException.h
-    src/SimpleAmqpClient/BadUriException.h
-    src/SimpleAmqpClient/BasicMessage.h
-    src/SimpleAmqpClient/Channel.h
-    src/SimpleAmqpClient/ConnectionClosedException.h
-    src/SimpleAmqpClient/ConsumerCancelledException.h
-    src/SimpleAmqpClient/ConsumerTagNotFoundException.h
-    src/SimpleAmqpClient/Envelope.h
-    src/SimpleAmqpClient/MessageReturnedException.h
-    src/SimpleAmqpClient/MessageRejectedException.h
-    src/SimpleAmqpClient/SimpleAmqpClient.h
-    src/SimpleAmqpClient/Table.h
-    src/SimpleAmqpClient/Util.h
-    ${_sac_export_header}
-    ${_sac_version_header}
-    DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}/SimpleAmqpClient"
-    COMPONENT SimpleAmqpClient_Development
+    FILE_SET HEADERS
+      DESTINATION "${CMAKE_INSTALL_INCLUDEDIR}"
+      COMPONENT SimpleAmqpClient_Development
   )
 
   install(EXPORT SimpleAmqpClientTargets

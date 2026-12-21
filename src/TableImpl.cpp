@@ -30,7 +30,7 @@
 #define _SCL_SECURE_NO_WARNINGS
 #endif
 
-#include "SimpleAmqpClient/TableImpl.h"
+#include "TableImpl.h"
 
 #include <amqp.h>
 #include <string.h>

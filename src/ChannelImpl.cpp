@@ -44,10 +44,10 @@
 #include "SimpleAmqpClient/AmqpException.h"
 #include "SimpleAmqpClient/AmqpLibraryException.h"
 #include "SimpleAmqpClient/AmqpResponseLibraryException.h"
-#include "SimpleAmqpClient/ChannelImpl.h"
+#include "ChannelImpl.h"
 #include "SimpleAmqpClient/ConnectionClosedException.h"
 #include "SimpleAmqpClient/ConsumerTagNotFoundException.h"
-#include "SimpleAmqpClient/TableImpl.h"
+#include "TableImpl.h"
 #define BOOST_BIND_GLOBAL_PLACEHOLDERS
 #include <string.h>
 
