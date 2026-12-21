@@ -76,7 +76,7 @@ jobs:
         -DCMAKE_CXX_COMPILER=${{ matrix.cpp_compiler }}
         -DCMAKE_BUILD_TYPE=${{ matrix.build_type }}
         -DCMAKE_CXX_FLAGS="${{ matrix.cxx_flags }}"
-        -DENABLE_TESTING=ON
+        -DBUILD_TESTING=ON
         -S ${{ github.workspace }}
 
     - name: Build

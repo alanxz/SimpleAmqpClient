@@ -21,7 +21,7 @@ Known to work in the following environments:
 +  [rabbitmq-c](http://github.com/alanxz/rabbitmq-c) you'll need version 0.8.0 or better.
 +  [cmake 3.25+](https://cmake.org/) what is needed for the build system
 +  [Doxygen](http://www.stack.nl/~dimitri/doxygen/) OPTIONAL only necessary to generate API documentation
-+  [GoogleTest](https://github.com/google/googletest) OPTIONAL only necessary when building tests (`-DENABLE_TESTING=ON`)
++  [GoogleTest](https://github.com/google/googletest) OPTIONAL — required for tests (`BUILD_TESTING=ON`, enabled by default in top-level builds; pass `-DBUILD_TESTING=OFF` to build without GoogleTest)
 
 ### Build procedure
 This is a typical cmake project, it should work like most typical cmake projects:
@@ -37,12 +37,15 @@ Then use your the appropriate build utility to build the library (make, msbuild)
 Interesting targets
 +  test - will build and run the tests
 +  install - will install the library and headers to whatever `CMAKE_INSTALL_PREFIX` is defined to
-+  docs - will generate API documentation (requires `-DBUILD_API_DOCS=ON` and Doxygen/Graphviz; not part of `ALL`, build explicitly with e.g. `cmake --build . --target docs` or `make docs`)
++  docs - will generate API documentation (requires `-DSIMPLEAMQPCLIENT_BUILD_DOCS=ON` and Doxygen/Graphviz; not part of `ALL`, build explicitly with e.g. `cmake --build . --target docs` or `make docs`)
 
 Notes:
 + For single-config generators (Make, Ninja), pass `-DCMAKE_BUILD_TYPE=Release` (or `Debug`, `RelWithDebInfo`, etc.), as `CMakeLists.txt` intentionally does not force a default build type.
-+ The test google-test based test suite can be enabled by passing `-DENABLE_TESTING=ON` to
-  cmake
++ `BUILD_SHARED_LIBS` uses CMake's default (`OFF`, static library); pass `-DBUILD_SHARED_LIBS=ON` to build a shared library.
++ `BUILD_TESTING` / `SIMPLEAMQPCLIENT_BUILD_TESTING` control the GoogleTest-based test suite (enabled by default in top-level builds, `OFF` when added as a subproject). Pass `-DBUILD_TESTING=OFF` to disable tests.
++ `SIMPLEAMQPCLIENT_ENABLE_SSL` enables SSL support (defaults to auto-detected `rabbitmq-c` SSL support).
++ `SIMPLEAMQPCLIENT_BUILD_DOCS` enables the `docs` Doxygen target (defaults to `OFF`).
++ `SIMPLEAMQPCLIENT_INSTALL` generates install rules (defaults to `ON` in top-level builds, `OFF` when added as a subproject).
 
 ### Build procedure for Windows
 
@@ -57,7 +60,7 @@ To build and install successfully, [rabbitmq-c](https://github.com/alanxz/rabbit
 Let *boost_chrono* and *boost_system* be in same directory ```C:\boost```, [rabbitmq-c](https://github.com/alanxz/rabbitmq-c) be on ```C:\rabbitmq-c```,
 SSL be OFF, and VS2019 is used, than CMake CLI is:
 ```
-cd cmake -G "Visual Studio 16" -A x64 -DBoost_INCLUDE_DIR="C:/boost.XX.XX.X.X/lib/native/include" -DBOOST_ROOT="C:/boost.X.XX.X.X" -DBOOST_LIBRARYDIR="C:/boost" -DRabbitmqc_INCLUDE_DIR="C:/rabbitmq-c/include" -DRabbitmqc_LIBRARY="C:/rabbitmq-c/lib/rabbitmq.4.lib" -DBoost_USE_STATIC_LIBS=ON -DBUILD_STATIC_LIBS=ON -DENABLE_SSL_SUPPORT=OFF ..
+cmake -G "Visual Studio 16" -A x64 -DBoost_INCLUDE_DIR="C:/boost.XX.XX.X.X/lib/native/include" -DBOOST_ROOT="C:/boost.X.XX.X.X" -DBOOST_LIBRARYDIR="C:/boost" -DRabbitmqc_INCLUDE_DIR="C:/rabbitmq-c/include" -DRabbitmqc_LIBRARY="C:/rabbitmq-c/lib/rabbitmq.4.lib" -DBoost_USE_STATIC_LIBS=ON -DBUILD_SHARED_LIBS=OFF -DSIMPLEAMQPCLIENT_ENABLE_SSL=OFF -DBUILD_TESTING=OFF ..
 ```
 
 Using the library

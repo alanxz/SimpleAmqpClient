@@ -36,8 +36,6 @@ configure_file(
   @ONLY
 )
 
-option(BUILD_SHARED_LIBS "Build SimpleAmqpClient as a shared library" ON)
-
 find_package(Boost 1.47.0 REQUIRED COMPONENTS chrono)
 set(_sac_boost_private_libs Boost::chrono)
 if (Boost_VERSION VERSION_LESS 1.69)
@@ -133,7 +131,7 @@ else()
     set(_sac_rabbitmq_target rabbitmq::rabbitmq)
 endif()
 
-option(ENABLE_SSL_SUPPORT "Enable SSL support." ${Rabbitmqc_SSL_ENABLED})
+option(SIMPLEAMQPCLIENT_ENABLE_SSL "Enable SSL support." ${Rabbitmqc_SSL_ENABLED})
 
 add_library(SimpleAmqpClient)
 add_library(SimpleAmqpClient::SimpleAmqpClient ALIAS SimpleAmqpClient)
@@ -195,7 +193,7 @@ target_include_directories(SimpleAmqpClient
 
 target_compile_definitions(SimpleAmqpClient
   PRIVATE
-    $<$<BOOL:${ENABLE_SSL_SUPPORT}>:SAC_SSL_SUPPORT_ENABLED>
+    $<$<BOOL:${SIMPLEAMQPCLIENT_ENABLE_SSL}>:SAC_SSL_SUPPORT_ENABLED>
 )
 
 if (NOT BUILD_SHARED_LIBS)
@@ -243,19 +241,33 @@ endif ()
 
 # Some smoke tests:
 
-option(ENABLE_TESTING "Enable smoke tests" OFF)
+if (PROJECT_IS_TOP_LEVEL)
+  include(CTest)
+endif ()
 
-if (ENABLE_TESTING)
-  enable_testing()
+include(CMakeDependentOption)
+cmake_dependent_option(
+  SIMPLEAMQPCLIENT_BUILD_TESTING
+  "Build SimpleAmqpClient smoke tests"
+  "${PROJECT_IS_TOP_LEVEL}"
+  "BUILD_TESTING"
+  OFF
+)
+
+if (SIMPLEAMQPCLIENT_BUILD_TESTING)
   find_package(GTest REQUIRED)
   add_subdirectory(testing)
 endif ()
 
 
 # Documentation generation
-option(BUILD_API_DOCS "Build Doxygen API docs" OFF)
+option(
+  SIMPLEAMQPCLIENT_BUILD_DOCS
+  "Build SimpleAmqpClient Doxygen API documentation"
+  OFF
+)
 
-if (BUILD_API_DOCS)
+if (SIMPLEAMQPCLIENT_BUILD_DOCS)
   find_package(Doxygen REQUIRED COMPONENTS dot)
   configure_file(${CMAKE_CURRENT_SOURCE_DIR}/Doxyfile.in ${CMAKE_CURRENT_BINARY_DIR}/docs/Doxyfile @ONLY)
 
@@ -319,7 +331,7 @@ if (SIMPLEAMQPCLIENT_INSTALL AND NOT CMAKE_SKIP_INSTALL_RULES)
   endif ()
 
   set(_SAC_SSL_ENABLED OFF)
-  if (ENABLE_SSL_SUPPORT)
+  if (SIMPLEAMQPCLIENT_ENABLE_SSL)
     set(_SAC_SSL_ENABLED ON)
   endif ()
 
