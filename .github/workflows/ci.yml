@@ -20,24 +20,28 @@ jobs:
             test_consumers: true
             test_fetchcontent: true
             test_docs: true
+            test_no_ssl: false
           - cxx: g++
             preset: ci-unix-static
             static_pkg_config: true
             test_consumers: true
             test_fetchcontent: false
             test_docs: false
+            test_no_ssl: true
           - cxx: clang++
             preset: ci-unix-shared
             static_pkg_config: false
             test_consumers: false
             test_fetchcontent: false
             test_docs: false
+            test_no_ssl: false
           - cxx: clang++
             preset: ci-unix-static
             static_pkg_config: true
             test_consumers: false
             test_fetchcontent: false
             test_docs: false
+            test_no_ssl: false
 
     services:
       # RabbitMQ broker used by the test suite (see testing/connected_test.h).
@@ -178,6 +182,24 @@ jobs:
             -DSIMPLEAMQPCLIENT_BUILD_DOCS=ON
           cmake --build build/docs --target docs
           test -f build/docs/docs/html/index.html
+
+      - name: Build and test without SSL support
+        if: matrix.test_no_ssl
+        env:
+          AMQP_BROKER: localhost
+        run: |
+          set -euo pipefail
+          cmake --preset ${{ matrix.preset }} \
+            -B build/no-ssl \
+            -DCMAKE_CXX_COMPILER=${{ matrix.cxx }} \
+            -DSIMPLEAMQPCLIENT_ENABLE_SSL=OFF
+          cmake --build build/no-ssl
+          cmake --build build/no-ssl --target all_verify_interface_header_sets
+          ctest --test-dir build/no-ssl --output-on-failure
+          INSTALL_DIR="${PWD}/install/no-ssl"
+          cmake --install build/no-ssl --prefix "${INSTALL_DIR}"
+          grep -Fxq "set(SimpleAmqpClient_SSL_ENABLED OFF)" \
+            "${INSTALL_DIR}/lib/cmake/SimpleAmqpClient/SimpleAmqpClientConfig.cmake"
 
   linux-min-cmake:
     runs-on: ubuntu-latest
