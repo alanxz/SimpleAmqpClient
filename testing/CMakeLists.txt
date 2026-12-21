@@ -12,7 +12,16 @@ add_executable(test_api
     test_ack.cpp
     test_nack.cpp
     )
-target_link_libraries(test_api PRIVATE SimpleAmqpClient::SimpleAmqpClient GTest::gtest GTest::gtest_main)
+find_package(Threads REQUIRED)
+target_link_libraries(
+  test_api
+  PRIVATE
+    SimpleAmqpClient::SimpleAmqpClient
+    GTest::gtest
+    GTest::gtest_main
+    Threads::Threads
+    $<$<PLATFORM_ID:Windows>:ws2_32>
+)
 
 if (WIN32)
   add_custom_command(TARGET test_api POST_BUILD
