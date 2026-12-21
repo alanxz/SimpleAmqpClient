@@ -48,19 +48,19 @@
 #include <utility>
 #include <vector>
 
+#include "Bytes.h"
+#include "ChannelImpl.h"
 #include "SimpleAmqpClient/AmqpException.h"
 #include "SimpleAmqpClient/AmqpLibraryException.h"
 #include "SimpleAmqpClient/AmqpResponseLibraryException.h"
 #include "SimpleAmqpClient/BadUriException.h"
-#include "Bytes.h"
 #include "SimpleAmqpClient/Channel.h"
-#include "ChannelImpl.h"
 #include "SimpleAmqpClient/ConsumerCancelledException.h"
 #include "SimpleAmqpClient/ConsumerTagNotFoundException.h"
 #include "SimpleAmqpClient/MessageRejectedException.h"
 #include "SimpleAmqpClient/MessageReturnedException.h"
-#include "TableImpl.h"
 #include "SimpleAmqpClient/Util.h"
+#include "TableImpl.h"
 
 namespace AmqpClient {
 
@@ -506,7 +506,7 @@ bool Channel::CheckExchangeExists(boost::string_ref exchange_name) {
     amqp_frame_t frame =
         m_impl->DoRpc(AMQP_EXCHANGE_DECLARE_METHOD, &declare, DECLARE_OK);
     m_impl->MaybeReleaseBuffersOnChannel(frame.channel);
-  } catch (const NotFoundException& e) {
+  } catch (const NotFoundException &e) {
     return false;
   }
   return true;
@@ -630,7 +630,7 @@ bool Channel::CheckQueueExists(boost::string_ref queue_name) {
     amqp_frame_t frame =
         m_impl->DoRpc(AMQP_QUEUE_DECLARE_METHOD, &declare, DECLARE_OK);
     m_impl->MaybeReleaseBuffersOnChannel(frame.channel);
-  } catch (const NotFoundException& e) {
+  } catch (const NotFoundException &e) {
     return false;
   }
   return true;

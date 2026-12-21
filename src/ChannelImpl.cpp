@@ -41,10 +41,10 @@
 #include <boost/algorithm/string/split.hpp>
 #include <boost/array.hpp>
 
+#include "ChannelImpl.h"
 #include "SimpleAmqpClient/AmqpException.h"
 #include "SimpleAmqpClient/AmqpLibraryException.h"
 #include "SimpleAmqpClient/AmqpResponseLibraryException.h"
-#include "ChannelImpl.h"
 #include "SimpleAmqpClient/ConnectionClosedException.h"
 #include "SimpleAmqpClient/ConsumerTagNotFoundException.h"
 #include "TableImpl.h"
