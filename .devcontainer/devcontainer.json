@@ -2,27 +2,31 @@
 	"name": "C++",
 	"build": {
 		"dockerfile": "Dockerfile",
-		// Update 'VARIANT' to pick an Debian / Ubuntu OS version: debian-10, debian-9, ubuntu-20.04, ubuntu-18.04
-		"args": { "VARIANT": "ubuntu-20.04" }
+		// Update 'VARIANT' to pick a supported Debian / Ubuntu OS version: ubuntu24.04, ubuntu22.04, debian12
+		"args": { "VARIANT": "ubuntu24.04" }
 	},
 	"runArgs": [ "--cap-add=SYS_PTRACE", "--security-opt", "seccomp=unconfined"],
 
-	// Set *default* container specific settings.json values on container create.
-	"settings": { 
-        "clangd.path": "clangd-11",
-        "cmake.copyCompileCommands": "${workspaceFolder}/compile_commands.json",
-        "workbench.colorTheme": "Solarized Dark",
-		"terminal.integrated.shell.linux": "/bin/bash"
-	},
+	// Configure tool-specific properties.
+	"customizations": {
+		"vscode": {
+			// Set *default* container specific settings.json values on container create.
+			"settings": {
+				"clangd.path": "clangd-20",
+				"cmake.copyCompileCommands": "${workspaceFolder}/compile_commands.json",
+				"workbench.colorTheme": "Solarized Dark"
+			},
 
-	// Add the IDs of extensions you want installed when the container is created.
-	"extensions": [
-        // "ms-vscode.cpptools",
-        "ms-vscode.cmake-tools",
-        "vscodevim.vim",
-        "llvm-vs-code-extensions.vscode-clangd",
-        "twxs.cmake",
-	],
+			// Add the IDs of extensions you want installed when the container is created.
+			"extensions": [
+				// "ms-vscode.cpptools",
+				"ms-vscode.cmake-tools",
+				"vscodevim.vim",
+				"llvm-vs-code-extensions.vscode-clangd",
+				"twxs.cmake"
+			]
+		}
+	},
 
 	// Use 'forwardPorts' to make a list of ports inside the container available locally.
 	// "forwardPorts": [],
