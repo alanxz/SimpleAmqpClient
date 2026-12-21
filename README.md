@@ -11,16 +11,15 @@ Installing
 ----------------
 
 Known to work in the following environments:
-- Windows 10 (MSVC 2019, Win64)
-- Windows 7 (MSVC 10, Win64, Win32). Likely to work in others, but has not been tested
-- Linux (RHEL 6.0, GCC-4.4.5, 32 and 64 bit). Likely to work on other configurations, but has not been tested
-- Mac OS X (10.7, 10.6, gcc-4.2, 32 and 64-bit). Likely to work on older version, but has not been tested
+- Linux (GCC and Clang, C++11 or newer)
+- macOS (AppleClang, C++11 or newer)
+- Windows (MSVC / Visual Studio, x64, C++11 or newer)
 
 ### Pre-requisites
-+  [boost-1.47.0](http://www.boost.org/) or newer (uses chrono, system internally in addition to other header based libraries such as sharedptr and noncopyable)
-+  [rabbitmq-c](http://github.com/alanxz/rabbitmq-c) you'll need version 0.8.0 or better.
-+  [cmake 3.25+](https://cmake.org/) what is needed for the build system
-+  [Doxygen](http://www.stack.nl/~dimitri/doxygen/) OPTIONAL only necessary to generate API documentation
++  [boost-1.56.0](https://www.boost.org/) or newer (uses `chrono`, plus `system` on Boost < 1.69, and header-only libraries such as `shared_ptr`, `optional`, `variant`, and `noncopyable`)
++  [rabbitmq-c](https://github.com/alanxz/rabbitmq-c) you'll need version 0.8.0 or better.
++  [cmake 3.25+](https://cmake.org/) is needed for the build system
++  [Doxygen](https://www.doxygen.nl/) OPTIONAL only necessary to generate API documentation
 +  [GoogleTest](https://github.com/google/googletest) OPTIONAL — required for tests (`BUILD_TESTING=ON`, enabled by default in top-level builds; pass `-DBUILD_TESTING=OFF` to build without GoogleTest)
 
 ### Build procedure
@@ -32,7 +31,7 @@ In a sibling directory to where you extracted the source code:
     cd simpleamqpclient-build
     cmake -DCMAKE_BUILD_TYPE=Release ..
 
-Then use your the appropriate build utility to build the library (make, msbuild)
+Then use the appropriate build utility to build the library (make, ninja, msbuild)
 
 Interesting targets
 +  test - will build and run the tests
@@ -68,22 +67,54 @@ On Linux/macOS, use `dev-debug`, `dev-release`, `dev-static`, or `dev-asan`; on 
 
 ### Build procedure for Windows
 
-Boost libraries are needed, so you can install them using nuget:
-```
-nuget install boost_chrono-vc142 -Version 1.77.0
-nuget install boost_system-vc142 -Version 1.77.0
-nuget install boost -Version 1.77.0
-```
-To build and install successfully, [rabbitmq-c](https://github.com/alanxz/rabbitmq-c) should be built **as shared library**.
+The recommended way to build on Windows is with [vcpkg](https://github.com/microsoft/vcpkg) and the presets in `CMakePresets.json`. SimpleAmqpClient is also available as a `simpleamqpclient` port in vcpkg.
 
-Let *boost_chrono* and *boost_system* be in same directory ```C:\boost```, [rabbitmq-c](https://github.com/alanxz/rabbitmq-c) be on ```C:\rabbitmq-c```,
-SSL be OFF, and VS2019 is used, than CMake CLI is:
+To build from source with vcpkg (from a Visual Studio Developer PowerShell/Command Prompt with `VCPKG_ROOT` set):
+
+```powershell
+# Use x64-windows for shared builds, or x64-windows-static-md for static builds
+vcpkg install --triplet=x64-windows `
+  boost-algorithm boost-array boost-bind boost-chrono boost-cmake boost-config `
+  boost-foreach boost-integer boost-lexical-cast boost-optional boost-smart-ptr `
+  boost-type-traits boost-utility boost-variant librabbitmq gtest
+
+# Shared build (use dev-windows-static + x64-windows-static-md for static)
+cmake --preset dev-windows-release `
+  -DCMAKE_TOOLCHAIN_FILE="$env:VCPKG_ROOT/scripts/buildsystems/vcpkg.cmake" `
+  -DVCPKG_TARGET_TRIPLET=x64-windows
+cmake --build --preset dev-windows-release
 ```
-cmake -G "Visual Studio 16" -A x64 -DBoost_INCLUDE_DIR="C:/boost.XX.XX.X.X/lib/native/include" -DBOOST_ROOT="C:/boost.X.XX.X.X" -DBOOST_LIBRARYDIR="C:/boost" -DRabbitmqc_INCLUDE_DIR="C:/rabbitmq-c/include" -DRabbitmqc_LIBRARY="C:/rabbitmq-c/lib/rabbitmq.4.lib" -DBoost_USE_STATIC_LIBS=ON -DBUILD_SHARED_LIBS=OFF -DSIMPLEAMQPCLIENT_ENABLE_SSL=OFF -DBUILD_TESTING=OFF ..
-```
+
+If you are not using vcpkg, install Boost, `rabbitmq-c`, and (optionally) GoogleTest and point CMake at their install prefixes with `-DCMAKE_PREFIX_PATH=...`.
 
 Using the library
 -----------------
+
+### Consuming SimpleAmqpClient
+
+With CMake `find_package` (after installing SimpleAmqpClient):
+
+```cmake
+find_package(SimpleAmqpClient 2.6 CONFIG REQUIRED)
+target_link_libraries(my_app PRIVATE SimpleAmqpClient::SimpleAmqpClient)
+```
+
+With CMake `FetchContent` or `add_subdirectory` (tests and install rules default to `OFF` when used as a subproject):
+
+```cmake
+add_subdirectory(SimpleAmqpClient)
+target_link_libraries(my_app PRIVATE SimpleAmqpClient::SimpleAmqpClient)
+```
+
+With `pkg-config`:
+
+```sh
+pkg-config --cflags --libs libSimpleAmqpClient
+# For static builds:
+pkg-config --cflags --libs --static libSimpleAmqpClient
+```
+
+### API overview
 
     #include <SimpleAmqpClient/SimpleAmqpClient.h>
 
