@@ -10,4 +10,4 @@ Requires: @requires_public@
 Requires.private: @requires_private@
 Libs: -L${libdir} -l@SIMPLEAMQPCLIENT_LIB@ @libs_public@
 Libs.private: @libs_private@
-Cflags: -I${includedir} @SIMPLEAMQPCLIENT_DEFINITIONS@
+Cflags: -I${includedir} @SIMPLEAMQPCLIENT_CFLAGS@
