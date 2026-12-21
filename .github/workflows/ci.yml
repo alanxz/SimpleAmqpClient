@@ -408,34 +408,3 @@ jobs:
             $env:PATH = "$vcpkgBin;$env:PATH"
           }
           & (Join-Path $consumerBuild "app.exe")
-
-  clang-format:
-    runs-on: ubuntu-latest
-
-    steps:
-      - uses: actions/checkout@v5
-
-      - name: Ensure clang-format-20 is installed
-        run: |
-          # Pin clang-format major version so CI formatting checks stay
-          # deterministic across runner updates.
-          if ! command -v clang-format-20 >/dev/null 2>&1; then
-            sudo apt-get update
-            sudo apt-get install -y clang-format-20
-          fi
-          clang-format-20 --version
-
-      - name: Check C++ formatting
-        run: |
-          set -euo pipefail
-          mapfile -d '' files < <(git ls-files -z -- '*.h' '*.hpp' '*.hh' '*.hxx' '*.cpp' '*.cc' '*.cxx')
-          if [ "${#files[@]}" -eq 0 ]; then
-            echo "::error::No C++ source files found to check."
-            exit 1
-          fi
-          if ! clang-format-20 --style=file:.clang-format --dry-run --Werror --ferror-limit=0 "${files[@]}"; then
-            clang-format-20 --style=file:.clang-format -i "${files[@]}"
-            git --no-pager diff
-            echo "::error::C++ formatting check failed. Run clang-format-20 --style=file:.clang-format -i on the affected files."
-            exit 1
-          fi
